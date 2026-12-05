@@ -15,16 +15,17 @@ export interface Look {
   caps: boolean;
   title: string;
   image?: ImageBitmap;
-  imageSize: number; // 1 = covers the frame
+  imageSize: number; // 1 = whole image fits inside the frame
   imageX: number; // offset as a fraction of frame width, 0 = centred
   imageY: number; // offset as a fraction of frame height, 0 = centred
   vizSize: number; // 1 = default bar size
   vizX: number; // offset as a fraction of frame width, 0 = centred
   vizY: number; // offset as a fraction of frame height, 0 = centred
   titleFont: Font;
+  titleColor: string; // #rrggbb
   titleSize: number; // 1 = default size
   titleX: number; // offset as a fraction of frame width, 0 = centred
-  titleY: number; // offset as a fraction of frame height, 0 = default (top)
+  titleY: number; // offset as a fraction of frame height, 0 = centred
 }
 
 // The two pixel fonts are already loaded by the site; the rest are system fonts, so nothing new is downloaded.
@@ -56,37 +57,65 @@ export function barColor(look: Look, b: number, n: number): string {
 const CIRCLE_TILT = (25 * Math.PI) / 180;
 
 let glowLayer: OffscreenCanvasRenderingContext2D | undefined;
+let blurLayer: OffscreenCanvasRenderingContext2D | undefined;
+const GLOW_SHRINK = 12; // how much smaller the blur layer is; bigger = wider, softer glow
 
 /** Draws one video frame (background, title, bars, caps) on ctx's canvas, whatever its size. */
 export function drawFrame(ctx: CanvasRenderingContext2D, anim: Animated | undefined, frame: number, look: Look) {
   const { width, height } = ctx.canvas;
-  const min = Math.min(width, height);
   ctx.resetTransform();
   ctx.fillStyle = look.bg;
   ctx.fillRect(0, 0, width, height);
   if (look.image) {
     const { width: iw, height: ih } = look.image;
-    const scale = Math.max(width / iw, height / ih) * look.imageSize; // 1 = cover
+    const scale = Math.min(width / iw, height / ih) * look.imageSize; // 1 = whole image fits inside the frame
     const x = (width - iw * scale) / 2 + look.imageX * width;
     const y = (height - ih * scale) / 2 + look.imageY * height;
     ctx.drawImage(look.image, x, y, iw * scale, ih * scale);
   }
 
-  if (!look.glow) return drawForeground(ctx, anim, frame, look, width, height);
+  drawTitle(ctx, look, width, height); // under the bars, and outside the glow layer so it stays sharp
+
+  if (!look.glow) return drawBars(ctx, anim, frame, look, width, height);
   // Glow: draw bars once on a transparent layer, then paint it blurred and sharp. One blur per
   // frame instead of a shadow per bar, which was slower than real time for rounded bars.
+  // The blur is a shrink-then-stretch, not ctx.filter: iOS WebViews ignore ctx.filter.
   if (glowLayer?.canvas.width !== width || glowLayer.canvas.height !== height) {
     glowLayer = new OffscreenCanvas(width, height).getContext('2d')!;
+    const w = Math.max(1, Math.round(width / GLOW_SHRINK));
+    const h = Math.max(1, Math.round(height / GLOW_SHRINK));
+    blurLayer = new OffscreenCanvas(w, h).getContext('2d')!;
   }
   glowLayer.clearRect(0, 0, width, height);
-  drawForeground(glowLayer, anim, frame, look, width, height);
-  ctx.filter = `blur(${Math.round(min * 0.015)}px)`;
-  ctx.drawImage(glowLayer.canvas, 0, 0);
-  ctx.filter = 'none';
+  drawBars(glowLayer, anim, frame, look, width, height);
+  const small = blurLayer!;
+  small.clearRect(0, 0, small.canvas.width, small.canvas.height);
+  small.imageSmoothingQuality = 'high';
+  small.drawImage(glowLayer.canvas, 0, 0, small.canvas.width, small.canvas.height);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(small.canvas, 0, 0, width, height);
   ctx.drawImage(glowLayer.canvas, 0, 0);
 }
 
-function drawForeground(
+function drawTitle(ctx: CanvasRenderingContext2D, look: Look, width: number, height: number) {
+  if (look.title) {
+    const min = Math.min(width, height);
+    ctx.fillStyle = look.titleColor;
+    ctx.font = titleFont(look, min);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // Centred by default; the offsets are clamped so the whole title always stays inside the frame.
+    const maxWidth = width * 0.9;
+    const halfW = Math.min(ctx.measureText(look.title).width, maxWidth) / 2;
+    const halfH = (Math.round(min * 0.07 * look.titleSize) * 1.2) / 2;
+    const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+    const x = clamp(width / 2 + look.titleX * width, halfW, width - halfW);
+    const y = clamp(height / 2 + look.titleY * height, halfH, height - halfH);
+    ctx.fillText(look.title, x, y, maxWidth);
+  }
+}
+
+function drawBars(
   ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   anim: Animated | undefined, frame: number, look: Look, width: number, height: number,
 ) {
@@ -94,15 +123,7 @@ function drawForeground(
   const paint = (color: string) => (ctx.fillStyle = color);
   ctx.resetTransform();
 
-  if (look.title) {
-    paint(barColor(look, 0, 1));
-    ctx.font = titleFont(look, min);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    ctx.fillText(look.title, width / 2 + look.titleX * width, min * 0.06 + look.titleY * height, width * 0.9);
-  }
-
-  // Bars only (not the title) move and scale around the frame centre; the next frame resets the transform.
+  // The bars move and scale around the frame centre; the next frame resets the transform.
   ctx.translate(width / 2 + look.vizX * width, height / 2 + look.vizY * height);
   ctx.scale(look.vizSize, look.vizSize);
   ctx.translate(-width / 2, -height / 2);
@@ -121,12 +142,10 @@ function drawForeground(
     else ctx.rect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
     ctx.fill();
   };
-  // Title sits at the top, so leave room for it.
-  const top = look.title ? min * 0.18 : min * 0.06;
-
+  // Every layout is centred in the frame; the title no longer reserves space at the top.
   if (look.layout === 'circle') {
-    const cy = (height + top) / 2;
-    const room = Math.min(width / 2, height - cy, cy - top);
+    const cy = height / 2;
+    const room = Math.min(width / 2, cy - min * 0.06);
     const radius = room * 0.45;
     const maxLen = room * 0.5;
     const barWidth = Math.max(2, ((Math.PI * radius) / bars) * 0.6);
@@ -156,13 +175,14 @@ function drawForeground(
     paint(barColor(look, b, bars));
     const x = pad + b * slot + (slot - barWidth) / 2;
     if (look.layout === 'bottom') {
-      const base = height * 0.9;
-      const max = (base - top) * 0.9;
+      // Bars grow up from a baseline; the block they can fill is centred vertically.
+      const max = height * 0.7;
+      const base = (height + max) / 2;
       const h = size(level(b), max);
       rect(x, base - h, barWidth, h);
       if (look.caps) rect(x, base - size(cap(b), max) - 2 * block, barWidth, block);
     } else {
-      const mid = (height + top) / 2;
+      const mid = height / 2;
       const max = (height - mid) * 0.8;
       const half = size(level(b), max);
       rect(x, mid - half, barWidth, half * 2);

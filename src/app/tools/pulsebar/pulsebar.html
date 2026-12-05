@@ -1,7 +1,19 @@
 <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
-  <a routerLink="/projects/soundwave" class="btn btn-secondary btn-sm">← About this tool</a>
+  <a routerLink="/projects/pulsebar" class="btn btn-secondary btn-sm">← About this tool</a>
 
-  <h1 class="cursor mt-6 text-4xl font-semibold sm:text-6xl">Soundwave<span class="text-error">.</span></h1>
+  <div class="mt-6 flex items-center gap-4">
+    <!-- Pulsebar logo: the same mirrored bars as assets/images/projects/pulsebar/icon.svg -->
+    <svg viewBox="0 0 70 70" aria-hidden="true" class="h-10 w-10 shrink-0 sm:h-14 sm:w-14">
+      <defs>
+        <linearGradient id="pulsebar-logo-grad" gradientUnits="userSpaceOnUse" x1="0" x2="70" y1="0" y2="0">
+          <stop offset="0" stop-color="#38bdf8" /><stop offset="1" stop-color="#a3e635" />
+        </linearGradient>
+      </defs>
+      <path d="M3 27.5V42.5M11 18.75V51.25M19 10V60M27 20.5V49.5M35 3V67M43 15.25V54.75M51 8.25V61.75M59 22.25V47.75M67 29.25V40.75"
+            stroke="url(#pulsebar-logo-grad)" stroke-width="6" stroke-linecap="round" fill="none" />
+    </svg>
+    <h1 class="cursor text-4xl font-semibold sm:text-6xl">Pulsebar<span class="text-error">.</span></h1>
+  </div>
   <p class="mt-4 max-w-3xl text-xl text-fg/80">
     Turn a sound recording into a video of bars that bounce with the music. Everything runs in your browser, so your audio never leaves your device.
   </p>
@@ -9,9 +21,12 @@
   <div class="mt-10 flex flex-wrap items-center gap-4">
     <label class="btn btn-primary cursor-pointer focus-within:outline-dashed focus-within:outline-[3px] focus-within:outline-offset-4 focus-within:outline-accent"
            [class.pointer-events-none]="busy()" [class.opacity-50]="busy()">
-      Choose audio
+      {{ audioUrl() ? 'Change audio' : 'Choose audio' }}
       <input type="file" accept="audio/*" class="sr-only" (change)="load($event)" [disabled]="busy()">
     </label>
+    @if (audioUrl()) {
+      <button type="button" class="btn btn-secondary disabled:opacity-50" (click)="clearAudio()" [disabled]="busy()">Clear audio</button>
+    }
     @if (status()) {
       <span class="text-muted" role="status">{{ status() }}</span>
     } @else if (fileName()) {
@@ -58,11 +73,16 @@
                 (click)="setNumber(key, $any(settings())[key], -1)">−</button>
         <input type="range" [attr.aria-labelledby]="key + '-label'" [min]="$any(ranges)[key][0]" [max]="$any(ranges)[key][1]"
                [step]="$any(ranges)[key][2]" [value]="$any(settings())[key]" (input)="setNumber(key, numberFrom($event))"
-               class="block w-full min-w-0 accent-accent">
+               class="thumb-only block w-full min-w-0 accent-accent">
         <button type="button" class="btn btn-secondary btn-sm disabled:opacity-50" [attr.aria-label]="'Increase ' + label"
                 (click)="setNumber(key, $any(settings())[key], 1)">+</button>
       </div>
     </div>
+  </ng-template>
+
+  <!-- Section reset / center button. -->
+  <ng-template #reset let-patch="patch" let-label="label">
+    <button type="button" class="btn btn-secondary btn-sm disabled:opacity-50" (click)="update(patch)">{{ label }}</button>
   </ng-template>
 
   <fieldset [disabled]="busy()" class="mt-6 grid gap-10 md:grid-cols-3 lg:mt-0 lg:grid-cols-1">
@@ -75,23 +95,64 @@
         <span class="font-display text-sm uppercase tracking-widest text-muted">Format</span>
         <ng-container [ngTemplateOutlet]="toggles" [ngTemplateOutletContext]="{ key: 'format', list: options.format }" />
       </div>
+      @if (audioUrl()) {
+        <div>
+          <span class="font-display text-sm uppercase tracking-widest text-muted">Part of the audio to use</span>
+          <div class="mt-2 flex justify-between gap-2 text-sm text-muted">
+            <span>Start <b class="font-display text-fg">{{ time(trimStart()) }}</b></span>
+            <span>Length <b class="font-display text-fg">{{ time(trimEnd() - trimStart()) }}</b></span>
+            <span>End <b class="font-display text-fg">{{ time(trimEnd()) }}</b></span>
+          </div>
+          <!-- The handles are 20px wide, so the selection is inset by half a handle to meet them. -->
+          <div class="trim relative mt-2 h-5">
+            <div class="absolute inset-x-0 top-2 h-1 bg-fg/20"></div>
+            <div class="absolute top-2 h-1 bg-accent"
+                 [style.left]="'calc(10px + (100% - 20px) * ' + trimStart() / duration() + ')'"
+                 [style.width]="'calc((100% - 20px) * ' + (trimEnd() - trimStart()) / duration() + ')'"></div>
+            <input type="range" min="0" [max]="duration()" step="0.1" [value]="trimStart()" (input)="setTrim('start', $event)"
+                   class="thumb-only" aria-label="Start of the clip" [attr.aria-valuetext]="time(trimStart())">
+            <input type="range" min="0" [max]="duration()" step="0.1" [value]="trimEnd()" (input)="setTrim('end', $event)"
+                   class="thumb-only" aria-label="End of the clip" [attr.aria-valuetext]="time(trimEnd())">
+          </div>
+          <p class="mt-2 text-sm text-muted">Drag the two handles to choose where the video starts and ends.</p>
+          @if (trimError()) {
+            <p class="mt-2 flex gap-2 text-sm text-fg"><span class="text-error" aria-hidden="true">!</span>{{ trimError() }}</p>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Title -->
+    <div class="space-y-6">
+      <h2 class="text-2xl font-semibold">Title</h2>
       <div>
         <label class="block">
-          <span class="font-display text-sm uppercase tracking-widest text-muted">Title</span>
-        <input type="text" maxlength="80" placeholder="Song name or caption" [value]="title()" (input)="title.set($any($event.target).value)"
-               class="pixel-border mt-2 block w-full bg-surface px-3 py-2 text-fg placeholder:text-muted [--px-b:2px]">
-      </label>
+          <span class="font-display text-sm uppercase tracking-widest text-muted">Title text</span>
+          <input type="text" maxlength="80" placeholder="Song name or caption" [value]="title()" (input)="title.set($any($event.target).value)"
+                 class="pixel-border mt-2 block w-full bg-surface px-3 py-2 text-fg placeholder:text-muted [--px-b:2px]">
+        </label>
         @if (title().trim()) {
           <span class="mt-3 block text-sm">Font</span>
           <ng-container [ngTemplateOutlet]="toggles" [ngTemplateOutletContext]="{ key: 'titleFont', list: options.titleFont }" />
+          <label class="mt-3 flex items-center gap-2 font-display text-sm">
+            <input type="color" [value]="settings().titleColor" (input)="choose('titleColor', $any($event.target).value)"
+                   class="pixel-border h-8 w-10 cursor-pointer bg-surface p-0.5 [--px-b:2px]">
+            Color
+          </label>
           <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'titleSize', label: 'Title size' }" />
-          <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'titleX', label: 'Left / right' }" />
-          <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'titleY', label: 'Up / down' }" />
-          <button type="button" class="btn btn-secondary btn-sm mt-3 disabled:opacity-50" (click)="update({ titleSize: 1, titleX: 0, titleY: 0 })">
-            Reset title
-          </button>
+          <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'titleX', label: 'Left / Right' }" />
+          <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'titleY', label: 'Up / Down' }" />
+          <div class="mt-3 flex flex-wrap gap-3">
+            <ng-container [ngTemplateOutlet]="reset" [ngTemplateOutletContext]="{ patch: resets.centerTitle, label: 'Center Title' }" />
+            <ng-container [ngTemplateOutlet]="reset" [ngTemplateOutletContext]="{ patch: resets.title, label: 'Reset Title' }" />
+          </div>
         }
       </div>
+    </div>
+
+    <!-- Image -->
+    <div class="space-y-6">
+      <h2 class="text-2xl font-semibold">Image</h2>
       <div>
         <span class="font-display text-sm uppercase tracking-widest text-muted">Background image</span>
         <div class="mt-2 flex flex-wrap items-center gap-3">
@@ -100,41 +161,20 @@
             <input type="file" accept="image/*" class="sr-only" (change)="loadImage($event)">
           </label>
           @if (imageName()) {
-            <button type="button" class="btn btn-secondary btn-sm" (click)="clearImage()">Remove</button>
+            <button type="button" class="btn btn-secondary btn-sm text-error [--px-c:rgb(var(--error))] hover:text-error hover:[--px-c:rgb(var(--error))]"
+                    (click)="clearImage()">Remove image</button>
             <span class="w-full break-all text-sm text-muted">{{ imageName() }}</span>
           }
         </div>
         @if (imageName()) {
           <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'imageSize', label: 'Image size' }" />
-          <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'imageX', label: 'Left / right' }" />
-          <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'imageY', label: 'Up / down' }" />
-          <button type="button" class="btn btn-secondary btn-sm mt-3 disabled:opacity-50" (click)="update({ imageSize: 1, imageX: 0, imageY: 0 })">
-            Fill frame
-          </button>
+          <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'imageX', label: 'Left / Right' }" />
+          <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'imageY', label: 'Up / Down' }" />
+          <div class="mt-3">
+            <ng-container [ngTemplateOutlet]="reset" [ngTemplateOutletContext]="{ patch: resets.image, label: 'Reset Image' }" />
+          </div>
         }
       </div>
-      @if (audioUrl()) {
-        <div>
-          <span class="font-display text-sm uppercase tracking-widest text-muted">Trim (seconds)</span>
-          <div class="mt-2 grid grid-cols-2 gap-4">
-            <label class="block text-sm">
-              Start
-              <input type="number" min="0" [max]="duration()" step="0.1" [value]="trimStart()" (input)="trimStart.set(numberFrom($event))"
-                     class="pixel-border mt-1 block w-full bg-surface px-3 py-2 text-fg [--px-b:2px]">
-            </label>
-            <label class="block text-sm">
-              End
-              <input type="number" min="0" [max]="duration()" step="0.1" [value]="trimEnd()" (input)="trimEnd.set(numberFrom($event))"
-                     class="pixel-border mt-1 block w-full bg-surface px-3 py-2 text-fg [--px-b:2px]">
-            </label>
-            <button type="button" class="btn btn-secondary btn-sm" (click)="trimToPlayhead('start')">Start here</button>
-            <button type="button" class="btn btn-secondary btn-sm" (click)="trimToPlayhead('end')">End here</button>
-          </div>
-          @if (trimError()) {
-            <p class="mt-2 flex gap-2 text-sm text-fg"><span class="text-error" aria-hidden="true">!</span>{{ trimError() }}</p>
-          }
-        </div>
-      }
     </div>
 
     <!-- Bars -->
@@ -148,15 +188,6 @@
         <span class="font-display text-sm uppercase tracking-widest text-muted">Shape</span>
         <ng-container [ngTemplateOutlet]="toggles" [ngTemplateOutletContext]="{ key: 'shape', list: options.shape }" />
       </div>
-      <div>
-        <span class="font-display text-sm uppercase tracking-widest text-muted">Size &amp; position</span>
-        <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'vizSize', label: 'Size' }" />
-        <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'vizX', label: 'Left / right' }" />
-        <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'vizY', label: 'Up / down' }" />
-        <button type="button" class="btn btn-secondary btn-sm mt-3 disabled:opacity-50" (click)="update({ vizSize: 1, vizX: 0, vizY: 0 })">
-          Center
-        </button>
-      </div>
       <label class="block">
         <span class="font-display text-sm uppercase tracking-widest text-muted">Number of bars</span>
         <select (change)="choose('bars', +$any($event.target).value)"
@@ -164,11 +195,6 @@
           @for (n of options.bars; track n) { <option [value]="n" [selected]="settings().bars === n">{{ n }}</option> }
         </select>
       </label>
-      <div>
-        <span class="font-display text-sm uppercase tracking-widest text-muted">Movement</span>
-        <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'sensitivity', label: 'Sensitivity' }" />
-        <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'smoothness', label: 'Smoothness' }" />
-      </div>
       <div>
         <span class="font-display text-sm uppercase tracking-widest text-muted">Effects</span>
         <div class="mt-2 flex flex-wrap gap-3">
@@ -178,6 +204,27 @@
                   [class.btn-primary]="settings().glow" [class.btn-secondary]="!settings().glow">Glow</button>
         </div>
       </div>
+      <ng-container [ngTemplateOutlet]="reset" [ngTemplateOutletContext]="{ patch: resets.bars, label: 'Reset Bars' }" />
+    </div>
+
+    <!-- Move -->
+    <div class="space-y-6">
+      <h2 class="text-2xl font-semibold">Move</h2>
+      <div>
+        <span class="font-display text-sm uppercase tracking-widest text-muted">Size &amp; position</span>
+        <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'vizSize', label: 'Size' }" />
+        <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'vizX', label: 'Left / Right' }" />
+        <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'vizY', label: 'Up / Down' }" />
+        <div class="mt-3">
+          <ng-container [ngTemplateOutlet]="reset" [ngTemplateOutletContext]="{ patch: resets.centerBars, label: 'Center Bars' }" />
+        </div>
+      </div>
+      <div>
+        <span class="font-display text-sm uppercase tracking-widest text-muted">Movement</span>
+        <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'sensitivity', label: 'Sensitivity' }" />
+        <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'smoothness', label: 'Smoothness' }" />
+      </div>
+      <ng-container [ngTemplateOutlet]="reset" [ngTemplateOutletContext]="{ patch: resets.move, label: 'Reset Move' }" />
     </div>
 
     <!-- Colors -->
@@ -211,10 +258,10 @@
                    class="pixel-border h-8 w-10 cursor-pointer bg-surface p-0.5 [--px-b:2px]">
             Color
           </label>
-          <button type="button" class="btn btn-sm disabled:opacity-50" (click)="choose('bg', greenScreen)"
+          <button type="button" class="btn btn-sm disabled:opacity-50" (click)="toggleGreenScreen()"
                   [attr.aria-pressed]="settings().bg === greenScreen"
                   [class.btn-primary]="settings().bg === greenScreen" [class.btn-secondary]="settings().bg !== greenScreen">
-            Green screen
+            Green Screen
           </button>
         </div>
         @if (settings().bg === greenScreen) {
@@ -223,29 +270,19 @@
           </p>
         }
       </div>
-      <button type="button" class="btn btn-secondary btn-sm disabled:opacity-50" (click)="resetSettings()">Reset all settings</button>
+      <ng-container [ngTemplateOutlet]="reset" [ngTemplateOutletContext]="{ patch: resets.colors, label: 'Reset Colors' }" />
       <p class="text-sm text-muted">Your settings are remembered on this device.</p>
     </div>
   </fieldset>
   </div>
 
   <div class="mt-10 flex flex-wrap items-center gap-6">
-    <button type="button" class="btn btn-primary disabled:pointer-events-none disabled:opacity-50"
+    <!-- The logo gradient only when it can be pressed; plain grey when disabled. -->
+    <button type="button"
+            class="btn btn-primary enabled:bg-gradient-to-r enabled:from-accent enabled:to-success disabled:pointer-events-none disabled:bg-surface disabled:text-muted disabled:[--px-c:rgb(var(--line))]"
             (click)="export()" [disabled]="!audioUrl() || busy() || !!trimError()">
       Export MP4
     </button>
-
-    @if (progress(); as p) {
-      <div class="flex items-center gap-3">
-        <div class="pixel-border h-4 w-48 bg-surface [--px-b:2px]" role="progressbar" aria-label="Export progress"
-             aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="(p * 100).toFixed(0)">
-          <div class="h-full bg-accent" [style.width.%]="p * 100"></div>
-        </div>
-        <span class="font-display text-sm text-muted">{{ (p * 100).toFixed(0) }}%</span>
-      </div>
-    } @else if (exporting()) {
-      <span class="font-display text-sm text-muted">Starting…</span>
-    }
 
     @if (download(); as d) {
       <a [href]="d.url" [download]="d.name" class="btn btn-secondary">Download video</a>
@@ -257,4 +294,27 @@
       <span class="text-error" aria-hidden="true">!</span>{{ error() }}
     </p>
   }
+
+  <!-- Modal while exporting (the page behind it is inert; Escape can't close it mid-export), then the next step. -->
+  <dialog #exportDialog aria-labelledby="export-title" (cancel)="dialogCancel($event)"
+          class="w-[min(100%-2rem,24rem)] overflow-visible bg-transparent p-1 text-fg backdrop:bg-bg/80">
+    <div class="pixel-border bg-surface p-6 text-center">
+      @if (download(); as d) {
+        <h2 id="export-title" class="text-2xl font-semibold">Your video is ready<span class="text-error">.</span></h2>
+        <p class="mt-2 break-all text-muted">{{ d.name }}</p>
+        <div class="mt-6 grid gap-4">
+          <a [href]="d.url" [download]="d.name" class="btn btn-primary">Download</a>
+          <button type="button" class="btn btn-secondary" (click)="exportDialog.close()">Done</button>
+        </div>
+      } @else {
+        <h2 id="export-title" class="text-2xl font-semibold">Exporting video</h2>
+        <div class="pixel-border mt-6 h-4 bg-bg [--px-b:2px]" role="progressbar" aria-label="Export progress"
+             aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="((progress() ?? 1) * 100).toFixed(0)">
+          <div class="h-full bg-accent" [style.width.%]="(progress() ?? 1) * 100"></div>
+        </div>
+        <p class="mt-3 font-display text-2xl">{{ ((progress() ?? 1) * 100).toFixed(0) }}%</p>
+        <p class="mt-2 text-sm text-muted">Keep this page open until it finishes.</p>
+      }
+    </div>
+  </dialog>
 </div>

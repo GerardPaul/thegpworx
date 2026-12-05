@@ -5,33 +5,38 @@ import {
   AudioBufferSource, BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH, canEncodeAudio, canEncodeVideo,
 } from 'mediabunny';
 import { Look, drawFrame, titleFont } from './draw';
-import { DEFAULTS, FORMATS, GREEN_SCREEN, Numeric, OPTIONS, RANGES, Settings, fallFor, sanitize, snap } from './settings';
+import { DEFAULTS, FORMATS, GREEN_SCREEN, Numeric, OPTIONS, RANGES, RESETS, Settings, fallFor, sanitize, snap } from './settings';
 import { FPS, animate, spectrum } from './spectrum';
 
 const SAMPLE_RATE = 48000; // AAC-friendly; decoding resamples everything to this
 const MAX_MINUTES = 10; // decoded audio is held in memory (~23 MB per minute)
 const MAX_IMAGE_MB = 20;
-const STORAGE_KEY = 'soundwave-settings';
+const STORAGE_KEY = 'pulsebar-settings';
+const OLD_STORAGE_KEY = 'soundwave-settings'; // the tool's old name; read once so returning users keep their settings
+const MIN_CLIP = 1; // seconds
 
-function loadSettings(): Settings {
+export function loadSettings(): Settings {
   try {
-    return sanitize(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}'));
+    return sanitize(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(OLD_STORAGE_KEY) ?? '{}'));
   } catch {
     return DEFAULTS; // storage blocked (private mode) or corrupt: just start fresh
   }
 }
 
 @Component({
-  selector: 'app-soundwave',
+  selector: 'app-pulsebar',
   imports: [RouterLink, NgTemplateOutlet],
-  templateUrl: './soundwave.html',
+  templateUrl: './pulsebar.html',
+  styleUrl: './pulsebar.css',
 })
-export class Soundwave {
+export class Pulsebar {
   options = OPTIONS;
   ranges = RANGES;
+  resets = RESETS;
   greenScreen = GREEN_SCREEN;
   canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   audio = viewChild.required<ElementRef<HTMLAudioElement>>('audio');
+  private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('exportDialog');
 
   fileName = signal('');
   audioUrl = signal<string | undefined>(undefined);
@@ -51,12 +56,8 @@ export class Soundwave {
   duration = signal(0);
   trimStart = signal(0);
   trimEnd = signal(0);
-  trimError = computed(() => {
-    const [start, end, duration] = [this.trimStart(), this.trimEnd(), this.duration()];
-    if (!(start >= 0 && end <= duration)) return `Start and end must be between 0 and ${duration.toFixed(1)} seconds.`;
-    if (end - start < 1) return 'End must be at least 1 second after start.';
-    return '';
-  });
+  // The trim slider keeps start/end inside the audio; only audio shorter than a clip can fail.
+  trimError = computed(() => (this.trimEnd() - this.trimStart() < MIN_CLIP ? `Audio must be at least ${MIN_CLIP} second long.` : ''));
 
   private raw = signal<{ bars: number; data: Float32Array } | undefined>(undefined);
   private anim = computed(() => {
@@ -68,6 +69,7 @@ export class Soundwave {
 
   private buffer?: AudioBuffer;
   private destroyed = false;
+  private bgBeforeGreen = DEFAULTS.bg;
 
   constructor() {
     effect(() => {
@@ -108,8 +110,12 @@ export class Soundwave {
     this.choose(key, snap(key, value + delta * RANGES[key][2]));
   }
 
-  resetSettings() {
-    this.update({ ...DEFAULTS });
+  /** Green Screen toggles: a second press goes back to the colour picked before it (the default after a reload). */
+  toggleGreenScreen() {
+    const bg = this.settings().bg;
+    if (bg === GREEN_SCREEN) return this.update({ bg: this.bgBeforeGreen });
+    this.bgBeforeGreen = bg;
+    this.update({ bg: GREEN_SCREEN });
   }
 
   async load(event: Event) {
@@ -142,6 +148,19 @@ export class Soundwave {
     } finally {
       this.status.set('');
     }
+  }
+
+  /** Back to the empty state: no audio, clip or exported video. Visual settings stay. */
+  clearAudio() {
+    this.audio().nativeElement.pause();
+    this.revokeUrls();
+    this.buffer = undefined;
+    this.raw.set(undefined);
+    this.fileName.set('');
+    this.error.set('');
+    this.duration.set(0);
+    this.trimStart.set(0);
+    this.trimEnd.set(0);
   }
 
   /** The slow FFT pass; reruns only when the bar count changes. */
@@ -184,9 +203,25 @@ export class Soundwave {
     return (event.target as HTMLInputElement).valueAsNumber;
   }
 
-  trimToPlayhead(which: 'start' | 'end') {
-    const t = Math.round(this.audio().nativeElement.currentTime * 10) / 10;
-    (which === 'start' ? this.trimStart : this.trimEnd).set(t);
+  /** Trim handles stay inside the audio and at least MIN_CLIP apart; moving one seeks the preview there. */
+  setTrim(which: 'start' | 'end', event: Event) {
+    const input = event.target as HTMLInputElement;
+    const v = which === 'start'
+      ? Math.max(0, Math.min(input.valueAsNumber, this.trimEnd() - MIN_CLIP))
+      : Math.min(this.duration(), Math.max(input.valueAsNumber, this.trimStart() + MIN_CLIP));
+    input.value = String(v); // the binding won't re-set it when the clamped value didn't change
+    (which === 'start' ? this.trimStart : this.trimEnd).set(v);
+    this.audio().nativeElement.currentTime = v;
+  }
+
+  /** Seconds as m:ss. */
+  time(s: number) {
+    return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  }
+
+  /** Escape can't close the export dialog mid-export; once the video is ready it closes like any dialog. */
+  dialogCancel(event: Event) {
+    if (this.exporting()) event.preventDefault();
   }
 
   async export() {
@@ -197,6 +232,7 @@ export class Soundwave {
     this.error.set('');
     this.revokeDownload();
     this.progress.set(0);
+    this.dialog().nativeElement.showModal(); // makes the rest of the page inert until the export ends
 
     const { width, height } = this.size();
     const look = this.look();
@@ -233,11 +269,12 @@ export class Soundwave {
       await output.finalize();
 
       const blob = new Blob([output.target.buffer!], { type: 'video/mp4' });
-      const name = this.fileName().replace(/\.[^.]+$/, '') + '-soundwave.mp4';
+      const name = this.fileName().replace(/\.[^.]+$/, '') + '-pulsebar.mp4';
       this.download.set({ url: URL.createObjectURL(blob), name });
     } catch (e) {
       await output.cancel().catch(() => undefined);
       this.error.set((e as Error).message || 'Export failed.');
+      this.dialog().nativeElement.close();
     } finally {
       this.progress.set(null);
     }

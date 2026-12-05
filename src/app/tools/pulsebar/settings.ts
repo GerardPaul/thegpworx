@@ -45,13 +45,14 @@ export interface Settings {
   smoothness: number; // 0 (snappy) .. 1 (slow fall)
   glow: boolean;
   caps: boolean;
-  imageSize: number; // 0.25..3, 1 = covers the frame
+  imageSize: number; // 0.25..3, 1 = fits inside the frame
   imageX: number; // -0.5..0.5 of frame width
   imageY: number; // -0.5..0.5 of frame height
   vizSize: number; // 0.25..1.5
   vizX: number; // -0.5..0.5 of frame width
   vizY: number; // -0.5..0.5 of frame height
   titleFont: Font;
+  titleColor: string;
   titleSize: number; // 1 = default size
   titleX: number; // -0.5..0.5 of frame width
   titleY: number; // -0.5..0.5 of frame height
@@ -101,9 +102,10 @@ export const DEFAULTS: Settings = {
   vizX: 0,
   vizY: 0,
   titleFont: 'pixel',
+  titleColor: '#38bdf8',
   titleSize: 1,
   titleX: 0,
-  titleY: 0,
+  titleY: -0.05, // a little above centre
 };
 
 /** Max drop per frame for a smoothness value (0.75 ≈ 0.06, the original feel). */
@@ -137,8 +139,22 @@ export function sanitize(stored: unknown): Settings {
     vizX: pick('vizX', inRange('vizX')),
     vizY: pick('vizY', inRange('vizY')),
     titleFont: pick('titleFont', oneOf(s['titleFont'], OPTIONS.titleFont)),
+    titleColor: pick('titleColor', typeof s['titleColor'] === 'string' && HEX.test(s['titleColor'])),
     titleSize: pick('titleSize', inRange('titleSize')),
     titleX: pick('titleX', inRange('titleX')),
     titleY: pick('titleY', inRange('titleY')),
   };
 }
+
+const defaultsOf = (...keys: (keyof Settings)[]) => Object.fromEntries(keys.map(k => [k, DEFAULTS[k]])) as Partial<Settings>;
+
+/** Each section's reset puts only that section's settings back to their defaults. */
+export const RESETS = {
+  title: defaultsOf('titleFont', 'titleColor', 'titleSize', 'titleX', 'titleY'),
+  centerTitle: { titleX: 0, titleY: 0 }, // true centre (the default sits a little higher); keeps the size
+  image: defaultsOf('imageSize', 'imageX', 'imageY'),
+  bars: defaultsOf('layout', 'shape', 'bars', 'caps', 'glow'),
+  move: defaultsOf('vizSize', 'vizX', 'vizY', 'sensitivity', 'smoothness'),
+  centerBars: { vizX: 0, vizY: 0 }, // keeps the size
+  colors: defaultsOf('colorMode', 'bar', 'bar2', 'bg'),
+} satisfies Record<string, Partial<Settings>>;

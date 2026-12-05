@@ -48,11 +48,11 @@ export const projects: Project[] = [
   //   cover: img('slmp'),
   // },
   {
-    slug: 'soundwave',
-    title: 'Soundwave',
+    slug: 'pulsebar',
+    title: 'Pulsebar',
     tagline: 'Turn any sound recording into an audio visualizer video, right in your browser.',
     description: [
-      'Soundwave turns a sound recording into an MP4 video of spectrum bars that bounce with the audio, ready to share.',
+      'Pulsebar turns a sound recording into an MP4 video of spectrum bars that bounce with the audio, ready to share.',
       'Everything runs in the browser: the audio is decoded with the Web Audio API, split into frequency bands with an FFT, each frame is drawn on a canvas, and the video is encoded with WebCodecs. Nothing is uploaded, so recordings stay private and there is no server to pay for.',
     ],
     highlights: [
@@ -62,13 +62,13 @@ export const projects: Project[] = [
     ],
     tech: ['Angular', 'Tailwind CSS', 'WebCodecs'],
     platform: 'web',
-    cover: img('soundwave'),
+    cover: img('pulsebar'),
     screenshots: [
-      { src: img('soundwave', '01.png'), caption: 'Mirrored pixel bars, the default look' },
-      { src: img('soundwave', '02.png'), caption: 'Bottom bars with a gradient, peak caps and glow' },
-      { src: img('soundwave', '03.png'), caption: 'Circle of 96 rainbow pixel bars with glow' },
+      { src: img('pulsebar', '01.png'), caption: 'Mirrored pixel bars, the default look' },
+      { src: img('pulsebar', '02.png'), caption: 'Bottom bars with a gradient, peak caps and glow' },
+      { src: img('pulsebar', '03.png'), caption: 'Circle of 96 rainbow pixel bars with glow' },
     ],
-    tool: '/tools/soundwave',
+    tool: '/tools/pulsebar',
     year: 2026,
   },
   {

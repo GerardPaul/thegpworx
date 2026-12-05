@@ -5,7 +5,7 @@ const BARS = 32;
 const base: Look = {
   layout: 'mirror', shape: 'pixel', colorMode: 'solid', bar: '#ff0000', bar2: '#0000ff', bg: '#00ff00',
   glow: false, caps: false, title: '', imageSize: 1, imageX: 0, imageY: 0, vizSize: 1, vizX: 0, vizY: 0,
-  titleFont: 'sans', titleSize: 1, titleX: 0, titleY: 0,
+  titleFont: 'sans', titleColor: '#0000ff', titleSize: 1, titleX: 0, titleY: 0,
 };
 
 function canvas(width: number, height: number) {
@@ -96,26 +96,55 @@ describe('drawFrame', () => {
     expect(movedRight).toBeLessThan(right); // and they're smaller
   });
 
-  it('moves and resizes the title', () => {
-    // Red pixels in the top or bottom half, with no bars (bars would be red too).
-    const topBottom = (look: Partial<Look>) => {
-      const ctx = canvas(320, 180);
-      drawFrame(ctx, undefined, 0, { ...base, layout: 'circle', vizSize: 0.01, title: 'HELLO', ...look });
-      const red = (y: number) => {
-        const px = ctx.getImageData(0, y, 320, 90).data;
-        let n = 0;
-        for (let i = 0; i < px.length; i += 4) if (px[i] > 200 && px[i + 1] < 60) n++;
-        return n;
-      };
-      return [red(0), red(90)];
-    };
-    const [top, bottom] = topBottom({});
-    expect(top).toBeGreaterThan(0);
-    expect(bottom).toBe(0);
-    const [movedTop, movedBottom] = topBottom({ titleY: 0.6 });
-    expect(movedTop).toBe(0);
-    expect(movedBottom).toBeGreaterThan(0);
-    expect(topBottom({ titleSize: 2 })[0]).toBeGreaterThan(top * 2); // bigger text, more pixels
+  // Pure-blue (title colour) pixels in rows [y, y + h), with tiny bars so only the title counts.
+  const titleFrame = (look: Partial<Look>, ctx = canvas(320, 180)) => {
+    drawFrame(ctx, undefined, 0, { ...base, layout: 'circle', vizSize: 0.01, title: 'HELLO', ...look });
+    return ctx;
+  };
+  const blue = (ctx: CanvasRenderingContext2D, y = 0, h = ctx.canvas.height) => {
+    const px = ctx.getImageData(0, y, ctx.canvas.width, h).data;
+    let n = 0;
+    for (let i = 0; i < px.length; i += 4) if (px[i] === 0 && px[i + 1] === 0 && px[i + 2] === 255) n++;
+    return n;
+  };
+  /** Pixels that aren't the green background, so anti-aliased edges count too. */
+  const ink = (ctx: CanvasRenderingContext2D) => {
+    const px = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data;
+    let n = 0;
+    for (let i = 0; i < px.length; i += 4) if (!(px[i] === 0 && px[i + 1] === 255 && px[i + 2] === 0)) n++;
+    return n;
+  };
+
+  it('draws the title centred in its own colour, and moves and resizes it', () => {
+    const centred = titleFrame({});
+    expect(blue(centred, 0, 90)).toBeGreaterThan(0);
+    expect(blue(centred, 90, 90)).toBeGreaterThan(0); // straddles the middle
+    expect(countRed(centred)).toBe(0); // not the bar colour
+    const up = titleFrame({ titleY: -0.3 });
+    expect(blue(up, 90, 90)).toBe(0);
+    expect(blue(up, 0, 90)).toBeGreaterThan(0);
+    const down = titleFrame({ titleY: 0.3 });
+    expect(blue(down, 0, 90)).toBe(0);
+    expect(blue(down, 90, 90)).toBeGreaterThan(0);
+    expect(blue(titleFrame({ titleSize: 2 }))).toBeGreaterThan(blue(centred) * 2); // bigger text, more pixels
+  });
+
+  it('keeps the whole title inside the frame when moved to an edge', () => {
+    for (const titleSize of [1, 3]) {
+      const whole = ink(titleFrame({ titleSize }));
+      for (const look of [{ titleX: 0.5 }, { titleX: -0.5 }, { titleY: 0.5 }, { titleY: -0.5 }, { titleX: 0.5, titleY: 0.5 }]) {
+        const label = JSON.stringify({ titleSize, ...look });
+        // Same text, just moved (half of it would be cut off without the clamp); edges shift with sub-pixel positions.
+        expect(Math.abs(ink(titleFrame({ titleSize, ...look })) - whole) / whole).withContext(label).toBeLessThan(0.1);
+      }
+    }
+  });
+
+  it('never blurs the title with the glow', () => {
+    const look = { titleY: -0.4, vizSize: 0.3 };
+    const plain = titleFrame(look).getImageData(0, 0, 320, 40).data;
+    const glowing = titleFrame({ ...look, glow: true }).getImageData(0, 0, 320, 40).data;
+    expect(Array.from(glowing)).toEqual(Array.from(plain));
   });
 
   it('shrinks the background image, showing the background colour around it', () => {
@@ -123,9 +152,10 @@ describe('drawFrame', () => {
     img.fillStyle = '#0000ff';
     img.fillRect(0, 0, 4, 4);
     const ctx = canvas(320, 180);
+    // Half of the fitted 180x180 square: 90x90 at x 115..205, y 45..135.
     drawFrame(ctx, undefined, 0, { ...base, image: img.canvas as unknown as ImageBitmap, imageSize: 0.5 });
-    expect(Array.from(ctx.getImageData(0, 0, 1, 1).data)).toEqual([0, 255, 0, 255]);
-    expect(Array.from(ctx.getImageData(160, 20, 1, 1).data)).toEqual([0, 0, 255, 255]);
+    expect(Array.from(ctx.getImageData(160, 20, 1, 1).data)).toEqual([0, 255, 0, 255]);
+    expect(Array.from(ctx.getImageData(160, 60, 1, 1).data)).toEqual([0, 0, 255, 255]); // above the idle bars at mid height
   });
 
   it('moves the background image with its position', () => {
@@ -133,19 +163,22 @@ describe('drawFrame', () => {
     img.fillStyle = '#0000ff';
     img.fillRect(0, 0, 4, 4);
     const ctx = canvas(320, 180);
-    // Half-size image (160x160 at x 80..240) shifted right by a quarter of the width -> x 160..320.
+    // Half-size image (90x90 at x 115..205) shifted right by a quarter of the width -> x 195..285.
     drawFrame(ctx, undefined, 0, { ...base, image: img.canvas as unknown as ImageBitmap, imageSize: 0.5, imageX: 0.25 });
-    expect(Array.from(ctx.getImageData(100, 20, 1, 1).data)).toEqual([0, 255, 0, 255]);
-    expect(Array.from(ctx.getImageData(300, 20, 1, 1).data)).toEqual([0, 0, 255, 255]);
+    expect(Array.from(ctx.getImageData(150, 60, 1, 1).data)).toEqual([0, 255, 0, 255]);
+    expect(Array.from(ctx.getImageData(270, 60, 1, 1).data)).toEqual([0, 0, 255, 255]);
   });
 
-  it('covers the frame with a background image', () => {
+  it('fits the whole background image inside the frame', () => {
     const img = canvas(4, 4);
     img.fillStyle = '#0000ff';
     img.fillRect(0, 0, 4, 4);
     const ctx = canvas(320, 180);
     drawFrame(ctx, undefined, 0, { ...base, image: img.canvas as unknown as ImageBitmap });
-    expect(Array.from(ctx.getImageData(0, 0, 1, 1).data)).toEqual([0, 0, 255, 255]);
-    expect(Array.from(ctx.getImageData(319, 179, 1, 1).data)).toEqual([0, 0, 255, 255]);
+    // A square image in a 320x180 frame: 180x180 at x 70..250, background colour either side.
+    expect(Array.from(ctx.getImageData(0, 0, 1, 1).data)).toEqual([0, 255, 0, 255]);
+    expect(Array.from(ctx.getImageData(319, 179, 1, 1).data)).toEqual([0, 255, 0, 255]);
+    expect(Array.from(ctx.getImageData(75, 1, 1, 1).data)).toEqual([0, 0, 255, 255]);
+    expect(Array.from(ctx.getImageData(245, 178, 1, 1).data)).toEqual([0, 0, 255, 255]);
   });
 });
