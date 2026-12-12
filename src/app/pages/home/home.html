@@ -7,10 +7,11 @@
       @if (!last) { <span aria-hidden="true" class="inline-block h-2 w-2" [class]="$index % 2 ? 'bg-warning' : 'bg-error'"></span> }
     }
   </p>
-  <h1 class="mt-10 text-xl font-semibold sm:mt-12 sm:text-2xl">
-    {{ profile.name }}<span class="sr-only">,</span> <span class="block text-accent sm:ml-3 sm:inline">{{ profile.role }}</span>
-  </h1>
-  <a routerLink="/" fragment="projects" class="btn btn-primary mt-12 sm:mt-16">View projects</a>
+  <h1 class="sr-only">{{ profile.name }}, {{ profile.role }}</h1>
+  <div class="mt-16 flex flex-wrap justify-center gap-4 sm:mt-24">
+    <a routerLink="/" fragment="projects" class="btn btn-primary">View projects</a>
+    <a routerLink="/" fragment="contact" class="btn btn-secondary">Get in touch</a>
+  </div>
 </section>
 
 <!-- About -->
