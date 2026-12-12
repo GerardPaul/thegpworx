@@ -31,28 +31,20 @@
 <!-- Skills -->
 <section id="skills" class="mx-auto flex min-h-[100svh] max-w-6xl snap-start flex-col justify-center px-4 py-16 sm:px-6">
   <h2 class="cursor text-4xl font-semibold sm:text-6xl">Tools of the trade<span class="text-error">.</span></h2>
-  <!-- One row per group; tiles are static (not links), so no hover state. -->
-  <dl class="mt-8 space-y-5 sm:mt-12 sm:space-y-6">
-    @for (g of profile.skills; track g.group) {
-      <div class="grid gap-2 sm:gap-3 md:grid-cols-[10rem_1fr] md:items-center md:gap-6">
-        <dt class="font-display text-sm uppercase tracking-widest text-muted">{{ g.group }}</dt>
-        <dd>
-          <ul class="flex flex-wrap gap-2.5 sm:gap-3">
-            @for (skill of g.items; track skill) {
-              <li class="pixel-border flex items-center gap-2 bg-surface px-2.5 py-1.5 [--px-b:2px] sm:gap-3 sm:px-4 sm:py-3">
-                @if (logos[skill]; as logo) {
-                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="h-5 w-5 text-fg/70 sm:h-7 sm:w-7">
-                    <path [attr.d]="logo.path" />
-                  </svg>
-                }
-                <span class="font-display text-sm font-medium sm:text-base">{{ skill }}</span>
-              </li>
-            }
-          </ul>
-        </dd>
-      </div>
+  <!-- flex-wrap + justify-center so an incomplete last row stays centered -->
+  <ul class="mt-12 flex flex-wrap justify-center gap-4">
+    @for (skill of profile.skills; track skill) {
+      <li class="pixel-border group flex w-36 flex-col items-center gap-3 bg-surface px-4 py-6 text-center hover:[--px-c:rgb(var(--accent))] sm:w-40 lg:w-44">
+        @if (logos[skill]; as logo) {
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" [style.--brand]="logo.color"
+               class="group-hop h-12 w-12 text-fg/70 transition-colors group-hover:text-[color:var(--brand)]">
+            <path [attr.d]="logo.path" />
+          </svg>
+        }
+        <span class="font-display text-sm font-medium text-muted transition-colors group-hover:text-fg">{{ skill }}</span>
+      </li>
     }
-  </dl>
+  </ul>
 </section>
 
 <!-- Projects -->
