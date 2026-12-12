@@ -25,7 +25,7 @@ export const projectLabel = (p: Project): string | undefined =>
 
 const img = (slug: string, file = 'cover.png') => `assets/images/projects/${slug}/${file}`;
 
-// Array order = display order.
+// Array order = display order. Projects without screenshots go after those with them.
 export const projects: Project[] = [
   {
     slug: 'pulsebar',
@@ -73,25 +73,6 @@ export const projects: Project[] = [
     cover: img('slmp'),
   },
   {
-    slug: 'pocketeer',
-    title: 'Pocketeer',
-    tagline: 'A simple budget and expense tracker that keeps all your money data on your phone.',
-    description: [
-      'Pocketeer is a personal budget and expense tracker for iOS and Android. It tracks accounts and credit cards, monthly budgets per category, expenses, income and transfers, and shows how much is safe to spend per day.',
-      'Everything stays on the phone: no login and no server. Data moves between devices with a backup file, and the app can be locked with Face ID, fingerprint or a passcode.',
-    ],
-    highlights: [
-      'Accounts and credit cards with limits, cutoff and due days',
-      'Monthly budgets and a "Safe to spend per day" figure',
-      'History with search, filters and spending insights',
-      'Savings goals, recurring transactions and reminders',
-      'Backup file, CSV export and app lock',
-    ],
-    tech: ['React Native', 'Expo', 'TypeScript', 'SQLite'],
-    platform: 'mobile',
-    year: 2026,
-  },
-  {
     slug: 'compendeon',
     title: 'Compendeon',
     tagline: 'A retro pixel-style Pokémon dex with a silhouette guessing game.',
@@ -120,25 +101,6 @@ export const projects: Project[] = [
     year: 2026,
   },
   {
-    slug: 'onioncam',
-    title: 'OnionCam',
-    tagline: 'An Android camera for stop-motion animation, with onion skinning over the live view.',
-    description: [
-      'OnionCam is an Android camera made for stop-motion animation. It lays your previous frames over the live camera view (onion skinning) so you can line up each new shot.',
-      'Frames are kept in projects with a frame strip for inserting, moving, retaking or deleting shots. Play the animation back at 6–24 fps, then export the frames or an MP4.',
-    ],
-    highlights: [
-      'Onion skin of up to 3 past frames, with opacity, tint and a difference view',
-      'Reference image, grid, timer and volume-key shutter',
-      'Exposure and focus lock',
-      'Frame strip to insert, move, retake or delete frames',
-      'Export frames or an MP4 video',
-    ],
-    tech: ['Android', 'Kotlin'],
-    platform: 'mobile',
-    year: 2026,
-  },
-  {
     slug: 'lotto-lab',
     title: 'Lotto Lab',
     tagline: 'PCSO lotto results, stats and line generator for the Philippines, on Android.',
@@ -161,6 +123,44 @@ export const projects: Project[] = [
       { src: img('lotto-lab', '02.png'), caption: 'Stats screen with number frequency chart' },
       { src: img('lotto-lab', '03.png'), caption: 'Results screen listing past draws' },
     ],
+    year: 2026,
+  },
+  {
+    slug: 'pocketeer',
+    title: 'Pocketeer',
+    tagline: 'A simple budget and expense tracker that keeps all your money data on your phone.',
+    description: [
+      'Pocketeer is a personal budget and expense tracker for iOS and Android. It tracks accounts and credit cards, monthly budgets per category, expenses, income and transfers, and shows how much is safe to spend per day.',
+      'Everything stays on the phone: no login and no server. Data moves between devices with a backup file, and the app can be locked with Face ID, fingerprint or a passcode.',
+    ],
+    highlights: [
+      'Accounts and credit cards with limits, cutoff and due days',
+      'Monthly budgets and a "Safe to spend per day" figure',
+      'History with search, filters and spending insights',
+      'Savings goals, recurring transactions and reminders',
+      'Backup file, CSV export and app lock',
+    ],
+    tech: ['React Native', 'Expo', 'TypeScript', 'SQLite'],
+    platform: 'mobile',
+    year: 2026,
+  },
+  {
+    slug: 'onioncam',
+    title: 'OnionCam',
+    tagline: 'An Android camera for stop-motion animation, with onion skinning over the live view.',
+    description: [
+      'OnionCam is an Android camera made for stop-motion animation. It lays your previous frames over the live camera view (onion skinning) so you can line up each new shot.',
+      'Frames are kept in projects with a frame strip for inserting, moving, retaking or deleting shots. Play the animation back at 6–24 fps, then export the frames or an MP4.',
+    ],
+    highlights: [
+      'Onion skin of up to 3 past frames, with opacity, tint and a difference view',
+      'Reference image, grid, timer and volume-key shutter',
+      'Exposure and focus lock',
+      'Frame strip to insert, move, retake or delete frames',
+      'Export frames or an MP4 video',
+    ],
+    tech: ['Android', 'Kotlin'],
+    platform: 'mobile',
     year: 2026,
   },
   {

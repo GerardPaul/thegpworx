@@ -1,5 +1,5 @@
 <div class="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
-  <a routerLink="/projects" class="btn btn-secondary btn-sm">← All projects</a>
+  <a routerLink="/projects" [queryParams]="project()?.platform === 'mobile' ? { platform: 'mobile' } : {}" class="btn btn-secondary btn-sm">← All projects</a>
 
   @if (project(); as p) {
     <article>
@@ -26,7 +26,13 @@
         }
       </header>
 
-      <app-project-image class="mt-10" [src]="p.cover" [alt]="p.title" />
+      @if (p.cover) {
+        @if (p.platform === 'mobile') {
+          <app-project-image class="mx-auto mt-10 w-64 sm:w-72" phone [src]="p.cover" [alt]="p.title + ' screenshot'" />
+        } @else {
+          <app-project-image class="mt-10" [src]="p.cover" [alt]="p.title + ' screenshot'" />
+        }
+      }
 
       <div class="mt-12 grid gap-12 md:grid-cols-3">
         <div class="space-y-4 text-lg leading-relaxed text-fg/80 md:col-span-2">
@@ -47,12 +53,12 @@
       @if (p.screenshots?.length) {
         <section class="mt-16">
           <h2 class="text-sm uppercase tracking-widest text-muted">Screenshots</h2>
-          <div class="mt-6 grid gap-6 sm:grid-cols-2">
+          <div class="mt-6 grid gap-6" [class]="p.platform === 'mobile' ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4' : 'sm:grid-cols-2'">
             @for (shot of p.screenshots; track shot.src; let i = $index) {
               <figure>
                 <button type="button" class="group block w-full text-left" (click)="shown.set(i); viewer.showModal()"
                         [attr.aria-label]="'View larger: ' + shot.caption">
-                  <app-project-image [src]="shot.src" [alt]="shot.caption" class="group-hover:[--px-c:rgb(var(--accent))]" />
+                  <app-project-image [src]="shot.src" [alt]="shot.caption" [phone]="p.platform === 'mobile'" class="group-hover:[--px-c:rgb(var(--accent))]" />
                 </button>
                 <figcaption class="mt-3 text-muted">{{ shot.caption }}</figcaption>
               </figure>

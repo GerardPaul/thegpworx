@@ -1,6 +1,6 @@
 import { Component, DestroyRef, booleanAttribute, ElementRef, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Project, projectLabel, projects } from '../data/projects';
 import { TechLogos } from './tech-logos';
 
@@ -26,7 +26,12 @@ export class ProjectStory {
     { value: 'web', label: 'Web' },
     { value: 'mobile', label: 'Mobile' },
   ];
-  platform = signal<Platform>('web');
+  counts: Record<Platform, number> = {
+    web: projects.filter(p => p.platform === 'web').length,
+    mobile: projects.filter(p => p.platform === 'mobile').length,
+  };
+  // ?platform=mobile (from a mobile project's "All projects" link) opens on that list.
+  platform = signal<Platform>(inject(ActivatedRoute).snapshot.queryParamMap.get('platform') === 'mobile' ? 'mobile' : 'web');
   list = computed(() => projects.filter(p => p.platform === this.platform()));
   active = signal(0);
   label = projectLabel;

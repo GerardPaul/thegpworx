@@ -21,7 +21,7 @@ describe('projects data', () => {
 
 describe('skills data', () => {
   it('has a logo in tech.ts for every skill', () => {
-    const missing = profile.skills.filter(s => !techLogos[s]);
+    const missing = profile.skills.flatMap(g => g.items).filter(s => !techLogos[s]);
     expect(missing).withContext('add these to data/tech.ts').toEqual([]);
   });
 });

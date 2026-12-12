@@ -13,10 +13,12 @@ import { TechLogos } from '../../shared/tech-logos';
 export class ProjectDetail {
   slug = input.required<string>(); // bound from the :slug route param
 
-  private index = computed(() => projects.findIndex(p => p.slug === this.slug()));
-  project = computed(() => projects[this.index()]);
-  prev = computed(() => projects[this.index() - 1]);
-  next = computed(() => projects[this.index() + 1]);
+  project = computed(() => projects.find(p => p.slug === this.slug()));
+  // Previous / next stay within the same platform, matching the Web / Mobile lists.
+  private siblings = computed(() => projects.filter(p => p.platform === this.project()?.platform));
+  private index = computed(() => this.siblings().findIndex(p => p.slug === this.slug()));
+  prev = computed(() => this.siblings()[this.index() - 1]);
+  next = computed(() => this.siblings()[this.index() + 1]);
   label = projectLabel;
 
   /** Index of the screenshot open in the viewer. */
