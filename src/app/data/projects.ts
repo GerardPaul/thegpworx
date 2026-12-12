@@ -48,7 +48,6 @@ export const projects: Project[] = [
       { src: img('pulsebar', '02.png'), caption: 'Bottom bars with a gradient, peak caps and glow' },
       { src: img('pulsebar', '03.png'), caption: 'Circle of 96 rainbow pixel bars with glow' },
     ],
-    links: { repo: 'https://github.com/GerardPaul/thegpworx/tree/main/src/app/tools/pulsebar' },
     tool: '/tools/pulsebar',
     year: 2026,
   },
@@ -71,6 +70,7 @@ export const projects: Project[] = [
     tech: ['Laravel', 'Angular'],
     platform: 'web',
     cover: img('slmp'),
+    year: 2015,
   },
   {
     slug: 'compendeon',

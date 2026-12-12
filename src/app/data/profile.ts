@@ -7,8 +7,9 @@ export const profile = {
   brand: 'TheGPWorx',
   tagline: ['Gunpla', 'Games', 'More'],
   intro:
-    "I'm a full-stack web developer from Batangas, Philippines, turning ideas into fast, friendly web apps since 2012. " +
-    'Angular on the front, Laravel on the back — and Gunpla kits and video games on the side.',
+    "I'm a web developer from Batangas, Philippines, and I've been building things for the web since 2012. " +
+    'These days I lead a team by day and tinker with mobile apps and little browser tools by night. ' +
+    "Away from the keyboard, I'm probably building a Gunpla kit or stuck on a video game boss.",
   // Shown in the Skills grid, in this order. Names must match keys in data/tech.ts to get a logo.
   skills: ['PHP', 'Laravel', 'HTML', 'JavaScript', 'Angular', 'MySQL', 'CSS', 'Tailwind CSS', 'Photoshop', 'Procreate', 'Git', 'Android', 'React Native', 'React'],
   contactBlurb:
