@@ -167,6 +167,16 @@ export const projects: Project[] = [
     ],
     tech: ['React Native', 'Expo', 'TypeScript', 'SQLite'],
     platform: 'mobile',
+    cover: img('pocketeer', 'cover.jpg'),
+    screenshots: [
+      { src: img('pocketeer', '01.jpg'), caption: 'Welcome screen' },
+      { src: img('pocketeer', '02.jpg'), caption: 'Home with the balance, credit card debt and safe to spend per day' },
+      { src: img('pocketeer', '03.jpg'), caption: 'History with the month summary and transactions' },
+      { src: img('pocketeer', '04.jpg'), caption: 'Budget progress and spending by category' },
+      { src: img('pocketeer', '05.jpg'), caption: 'Accounts, including a credit card with its due date' },
+      { src: img('pocketeer', '06.jpg'), caption: 'Categories with monthly budgets' },
+      { src: img('pocketeer', '07.jpg'), caption: 'Settings' },
+    ],
     year: 2026,
   },
   {
