@@ -33,12 +33,19 @@
       <span class="break-all text-muted">{{ fileName() }}</span>
     }
   </div>
+  <p class="mt-3 text-sm text-muted">MP3, WAV, M4A or OGG, up to {{ maxMinutes }} minutes.</p>
+  @if (error()) {
+    <ng-container [ngTemplateOutlet]="alert" [ngTemplateOutletContext]="{ text: error() }" />
+  }
+  @if (unsupported()) {
+    <ng-container [ngTemplateOutlet]="alert" [ngTemplateOutletContext]="{ text: unsupportedText }" />
+  }
 
   <!-- Preview stays in view while adjusting: pinned on top on phones, a sticky left column on wide screens. -->
   <div class="mt-8 lg:grid lg:grid-cols-[3fr_2fr] lg:items-start lg:gap-10">
   <div class="sticky top-0 z-10 bg-bg pb-4 pt-2 lg:top-4 lg:pt-0">
   <div class="pixel-border relative flex justify-center bg-surface">
-    <canvas #canvas [width]="size().width" [height]="size().height" class="block h-auto max-h-[35svh] lg:max-h-[75svh] w-auto max-w-full"
+    <canvas #canvas [width]="size().width" [height]="size().height" class="block h-auto max-h-[35svh] lg:max-h-[60svh] w-auto max-w-full"
             role="img" [attr.aria-label]="fileName() ? 'Audio visualizer for ' + fileName() : 'Empty audio visualizer preview'"></canvas>
     @if (!fileName()) {
       <p class="absolute inset-x-0 bottom-4 p-2 text-center font-display text-muted">Choose an audio file to see it move</p>
@@ -46,7 +53,37 @@
   </div>
 
   <audio #audio controls [src]="audioUrl() ?? ''" class="mt-4 w-full" [class.hidden]="!audioUrl()"></audio>
+  <!-- Export sits under the preview on wide screens; phones get it after the settings (the pinned preview has no room). -->
+  <div class="mt-6 hidden lg:block"><ng-container [ngTemplateOutlet]="exportRow" /></div>
   </div>
+
+  <!-- Error / notice box. -->
+  <ng-template #alert let-text="text">
+    <p role="alert" class="pixel-border mt-4 flex gap-3 bg-surface px-4 py-3 text-fg">
+      <span class="text-error" aria-hidden="true">!</span>{{ text }}
+    </p>
+  </ng-template>
+
+  <!-- Export button, download link, and why Export is disabled or failed. -->
+  <ng-template #exportRow>
+    <div class="flex flex-wrap items-center gap-6">
+      <!-- The logo gradient only when it can be pressed; plain grey when disabled. -->
+      <button type="button"
+              class="btn btn-primary enabled:bg-gradient-to-r enabled:from-accent enabled:to-success disabled:pointer-events-none disabled:bg-surface disabled:text-muted disabled:[--px-c:rgb(var(--line))]"
+              (click)="export()" [disabled]="!audioUrl() || busy() || !!trimError()">
+        Export MP4
+      </button>
+      @if (download(); as d) {
+        <a [href]="d.url" [download]="d.name" class="btn btn-secondary">Download video</a>
+      }
+    </div>
+    @if (!audioUrl()) {
+      <p class="mt-3 text-sm text-muted">Choose audio to enable export.</p>
+    }
+    @if (exportError()) {
+      <ng-container [ngTemplateOutlet]="alert" [ngTemplateOutletContext]="{ text: exportError() }" />
+    }
+  </ng-template>
 
   <!-- One pixel toggle group: buttons for `list`, the one matching settings()[key] is pressed. -->
   <ng-template #toggles let-key="key" let-list="list">
@@ -166,6 +203,9 @@
             <span class="w-full break-all text-sm text-muted">{{ imageName() }}</span>
           }
         </div>
+        @if (imageError()) {
+          <ng-container [ngTemplateOutlet]="alert" [ngTemplateOutletContext]="{ text: imageError() }" />
+        }
         @if (imageName()) {
           <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'imageSize', label: 'Image size' }" />
           <ng-container [ngTemplateOutlet]="slider" [ngTemplateOutletContext]="{ key: 'imageX', label: 'Left / Right' }" />
@@ -276,26 +316,9 @@
   </fieldset>
   </div>
 
-  <div class="mt-10 flex flex-wrap items-center gap-6">
-    <!-- The logo gradient only when it can be pressed; plain grey when disabled. -->
-    <button type="button"
-            class="btn btn-primary enabled:bg-gradient-to-r enabled:from-accent enabled:to-success disabled:pointer-events-none disabled:bg-surface disabled:text-muted disabled:[--px-c:rgb(var(--line))]"
-            (click)="export()" [disabled]="!audioUrl() || busy() || !!trimError()">
-      Export MP4
-    </button>
+  <div class="mt-10 lg:hidden"><ng-container [ngTemplateOutlet]="exportRow" /></div>
 
-    @if (download(); as d) {
-      <a [href]="d.url" [download]="d.name" class="btn btn-secondary">Download video</a>
-    }
-  </div>
-
-  @if (error()) {
-    <p role="alert" class="pixel-border mt-6 flex gap-3 bg-surface px-4 py-3 text-fg">
-      <span class="text-error" aria-hidden="true">!</span>{{ error() }}
-    </p>
-  }
-
-  <!-- Modal while exporting (the page behind it is inert; Escape can't close it mid-export), then the next step. -->
+  <!-- Modal while exporting (the page behind it is inert; Cancel or Escape stops the export), then the next step. -->
   <dialog #exportDialog aria-labelledby="export-title" (cancel)="dialogCancel($event)"
           class="w-[min(100%-2rem,24rem)] overflow-visible bg-transparent p-1 text-fg backdrop:bg-bg/80">
     <div class="pixel-border bg-surface p-6 text-center">
@@ -314,6 +337,7 @@
         </div>
         <p class="mt-3 font-display text-2xl">{{ ((progress() ?? 1) * 100).toFixed(0) }}%</p>
         <p class="mt-2 text-sm text-muted">Keep this page open until it finishes.</p>
+        <button type="button" class="btn btn-secondary mt-6" (click)="cancelExport()">Cancel</button>
       }
     </div>
   </dialog>

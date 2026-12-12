@@ -8,5 +8,5 @@ export const routes: Routes = [
   { path: 'tools/pulsebar', title: 'Pulsebar — TheGPWorx', loadComponent: () => import('./tools/pulsebar/pulsebar').then(m => m.Pulsebar) },
   { path: 'tools/soundwave', redirectTo: 'tools/pulsebar' },
   // Hobbies and Life pages come later.
-  { path: '**', redirectTo: '' },
+  { path: '**', title: 'Page not found — TheGPWorx', loadComponent: () => import('./pages/not-found/not-found').then(m => m.NotFound) },
 ];

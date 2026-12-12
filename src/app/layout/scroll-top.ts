@@ -1,6 +1,6 @@
 import { Component, DestroyRef, afterNextRender, inject, signal } from '@angular/core';
 
-/** Floating "back to top" arrow, shown once the page is scrolled half a screen down. */
+/** Floating "back to top" arrow, shown once the page is scrolled half a screen down (except over the pinned project story). */
 @Component({
   selector: 'app-scroll-top',
   template: `
@@ -20,7 +20,12 @@ export class ScrollTop {
   constructor() {
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
-      const update = () => this.visible.set(scrollY > innerHeight / 2);
+      // Hidden while the project story is pinned: it would cover the story's buttons on phones.
+      const pinned = () => {
+        const r = document.getElementById('projects')?.getBoundingClientRect();
+        return !!r && r.top <= 0 && r.bottom >= innerHeight;
+      };
+      const update = () => this.visible.set(scrollY > innerHeight / 2 && !pinned());
       addEventListener('scroll', update, { passive: true });
       destroyRef.onDestroy(() => removeEventListener('scroll', update));
       update();

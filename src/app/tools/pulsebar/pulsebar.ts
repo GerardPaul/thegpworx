@@ -34,6 +34,8 @@ export class Pulsebar {
   ranges = RANGES;
   resets = RESETS;
   greenScreen = GREEN_SCREEN;
+  maxMinutes = MAX_MINUTES;
+  unsupportedText = "This browser can't create MP4 videos, so Export won't work here. Try the latest Chrome, Edge or Safari.";
   canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   audio = viewChild.required<ElementRef<HTMLAudioElement>>('audio');
   private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('exportDialog');
@@ -41,7 +43,10 @@ export class Pulsebar {
   fileName = signal('');
   audioUrl = signal<string | undefined>(undefined);
   status = signal(''); // "Reading…" / "Analyzing…" while busy
-  error = signal('');
+  error = signal('');       // audio load error, shown by the audio picker
+  imageError = signal('');  // shown by the image picker
+  exportError = signal(''); // shown by the Export button
+  unsupported = signal(false); // browser can't encode MP4; checked on load so it's known before any setup
   progress = signal<number | null>(null); // 0..1 while exporting
   download = signal<{ url: string; name: string } | undefined>(undefined);
   exporting = computed(() => this.progress() !== null);
@@ -69,6 +74,7 @@ export class Pulsebar {
 
   private buffer?: AudioBuffer;
   private destroyed = false;
+  private cancelRequested = false;
   private bgBeforeGreen = DEFAULTS.bg;
 
   constructor() {
@@ -86,7 +92,13 @@ export class Pulsebar {
       this.drawPreview();
       raf = requestAnimationFrame(loop);
     };
-    afterNextRender(loop);
+    afterNextRender(() => {
+      loop();
+      const { width, height } = this.size();
+      canEncodeVideo('avc', { width, height })
+        .then(ok => this.unsupported.set(!ok))
+        .catch(() => this.unsupported.set(true));
+    });
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       cancelAnimationFrame(raf);
@@ -128,6 +140,7 @@ export class Pulsebar {
     this.buffer = undefined;
     this.raw.set(undefined);
     this.error.set('');
+    this.exportError.set('');
     this.fileName.set(file.name);
     this.status.set(`Reading ${file.name}…`);
     try {
@@ -158,6 +171,7 @@ export class Pulsebar {
     this.raw.set(undefined);
     this.fileName.set('');
     this.error.set('');
+    this.exportError.set('');
     this.duration.set(0);
     this.trimStart.set(0);
     this.trimEnd.set(0);
@@ -180,7 +194,7 @@ export class Pulsebar {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    this.error.set('');
+    this.imageError.set('');
     try {
       if (!file.type.startsWith('image/')) throw new Error('Choose an image file (JPG, PNG, WebP or GIF).');
       if (file.size > MAX_IMAGE_MB * 1e6) throw new Error(`Images up to ${MAX_IMAGE_MB} MB are supported.`);
@@ -189,7 +203,7 @@ export class Pulsebar {
       this.image.set(bitmap);
       this.imageName.set(file.name);
     } catch (e) {
-      this.error.set(e instanceof DOMException ? "That image couldn't be opened." : (e as Error).message);
+      this.imageError.set(e instanceof DOMException ? "That image couldn't be opened." : (e as Error).message);
     }
   }
 
@@ -219,9 +233,15 @@ export class Pulsebar {
     return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   }
 
-  /** Escape can't close the export dialog mid-export; once the video is ready it closes like any dialog. */
+  /** Escape mid-export cancels the export (the dialog closes when it stops); once the video is ready it closes like any dialog. */
   dialogCancel(event: Event) {
-    if (this.exporting()) event.preventDefault();
+    if (!this.exporting()) return;
+    event.preventDefault();
+    this.cancelExport();
+  }
+
+  cancelExport() {
+    this.cancelRequested = true;
   }
 
   async export() {
@@ -229,7 +249,8 @@ export class Pulsebar {
     const anim = this.anim();
     if (!buffer || !anim || this.busy() || this.trimError()) return;
     this.audio().nativeElement.pause();
-    this.error.set('');
+    this.exportError.set('');
+    this.cancelRequested = false;
     this.revokeDownload();
     this.progress.set(0);
     this.dialog().nativeElement.showModal(); // makes the rest of the page inert until the export ends
@@ -258,7 +279,7 @@ export class Pulsebar {
       const first = Math.floor(start * FPS);
       const last = Math.ceil(end * FPS);
       for (let f = first; f < last; f++) {
-        if (this.destroyed) throw new Error('Export cancelled.');
+        if (this.destroyed || this.cancelRequested) throw new Error('Export cancelled.');
         drawFrame(ctx, anim, f, look);
         await video.add((f - first) / FPS, 1 / FPS);
         if (f % FPS === 0) {
@@ -273,7 +294,7 @@ export class Pulsebar {
       this.download.set({ url: URL.createObjectURL(blob), name });
     } catch (e) {
       await output.cancel().catch(() => undefined);
-      this.error.set((e as Error).message || 'Export failed.');
+      if (!this.cancelRequested) this.exportError.set((e as Error).message || 'Export failed.');
       this.dialog().nativeElement.close();
     } finally {
       this.progress.set(null);
