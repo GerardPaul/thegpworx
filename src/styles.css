@@ -146,7 +146,8 @@
     @apply text-accent;
   }
 
-  /* Blinking block cursor after a heading, like a terminal (530ms on / 530ms off). It blinks in place
+  /* Block cursor after a heading, like a terminal. It blinks (530ms on / 530ms off) only while its heading
+     is on screen (`in-view`, set by shared/cursor.ts), so one cursor blinks at a time. It blinks in place
      rather than moving, so it stays on under prefers-reduced-motion (only the hop is disabled). */
   .cursor::after {
     content: '';
@@ -155,6 +156,9 @@
     height: 0.8em;
     margin-left: 0.15em;
     background: rgb(var(--accent));
+  }
+
+  .cursor.in-view::after {
     animation: blink 1.06s steps(1, end) infinite;
   }
 

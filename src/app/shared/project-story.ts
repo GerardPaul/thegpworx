@@ -21,6 +21,8 @@ export class ProjectStory {
   // True when the header sits directly above this section (/projects): the first snap stop is
   // pulled up by the header height so the page doesn't load scrolled past the header.
   belowHeader = input(false, { transform: booleanAttribute });
+  // Project titles sit one level under the page's heading: h3 under home's h2, h2 under /projects' h1.
+  titleLevel = input<2 | 3>(3);
 
   platforms: { value: Platform; label: string }[] = [
     { value: 'web', label: 'Web' },

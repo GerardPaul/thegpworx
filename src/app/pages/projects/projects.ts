@@ -2,12 +2,13 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { projectLabel, projects } from '../../data/projects';
 import { ProjectStory } from '../../shared/project-story';
+import { Cursor } from '../../shared/cursor';
 
 @Component({
   selector: 'app-projects',
-  imports: [ProjectStory, RouterLink],
+  imports: [ProjectStory, RouterLink, Cursor],
   template: `
-    <app-project-story belowHeader>
+    <app-project-story belowHeader [titleLevel]="2">
       <h1 class="cursor text-4xl font-semibold sm:text-6xl">Projects<span class="text-error">.</span></h1>
     </app-project-story>
 

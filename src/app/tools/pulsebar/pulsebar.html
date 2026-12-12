@@ -48,7 +48,10 @@
     <canvas #canvas [width]="size().width" [height]="size().height" class="block h-auto max-h-[35svh] lg:max-h-[60svh] w-auto max-w-full"
             role="img" [attr.aria-label]="fileName() ? 'Audio visualizer for ' + fileName() : 'Empty audio visualizer preview'"></canvas>
     @if (!fileName()) {
-      <p class="absolute inset-x-0 bottom-4 p-2 text-center font-display text-muted">Choose an audio file to see it move</p>
+      <!-- On a chip so it reads on any canvas background colour. -->
+      <p class="absolute inset-x-0 bottom-4 flex justify-center p-2 text-center">
+        <span class="bg-bg/80 px-2 py-1 font-display text-fg">Choose an audio file to see it move</span>
+      </p>
     }
   </div>
 

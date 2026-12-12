@@ -1,10 +1,11 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Cursor } from '../../shared/cursor';
 
 /** Unknown URLs: a "game over" screen instead of a silent redirect home. */
 @Component({
   selector: 'app-not-found',
-  imports: [RouterLink],
+  imports: [RouterLink, Cursor],
   template: `
     <section class="mx-auto flex min-h-[calc(100svh-3.5rem)] max-w-6xl flex-col items-center justify-center px-4 py-16 text-center sm:px-6">
       <h1 class="cursor text-4xl font-semibold sm:text-6xl">Game over<span class="text-error">.</span></h1>

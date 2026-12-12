@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import {
   AudioBufferSource, BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH, canEncodeAudio, canEncodeVideo,
 } from 'mediabunny';
+import { Cursor } from '../../shared/cursor';
 import { Look, drawFrame, titleFont } from './draw';
 import { DEFAULTS, FORMATS, GREEN_SCREEN, Numeric, OPTIONS, RANGES, RESETS, Settings, fallFor, sanitize, snap } from './settings';
 import { FPS, animate, spectrum } from './spectrum';
@@ -25,7 +26,7 @@ export function loadSettings(): Settings {
 
 @Component({
   selector: 'app-pulsebar',
-  imports: [RouterLink, NgTemplateOutlet],
+  imports: [RouterLink, NgTemplateOutlet, Cursor],
   templateUrl: './pulsebar.html',
   styleUrl: './pulsebar.css',
 })
