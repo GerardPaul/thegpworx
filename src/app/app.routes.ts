@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  { path: '', title: 'TheGPWorx', loadComponent: () => import('./pages/home/home').then(m => m.Home) },
+  { path: '', title: 'TheGPWorx — Gerard Paul Labitad, Senior Web Developer', loadComponent: () => import('./pages/home/home').then(m => m.Home) },
   { path: 'projects', title: 'Projects — TheGPWorx', loadComponent: () => import('./pages/projects/projects').then(m => m.Projects) },
   { path: 'projects/soundwave', redirectTo: 'projects/pulsebar' }, // old name, keeps shared links working
   { path: 'projects/:slug', loadComponent: () => import('./pages/project-detail/project-detail').then(m => m.ProjectDetail) },

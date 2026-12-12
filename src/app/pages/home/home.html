@@ -7,11 +7,10 @@
       @if (!last) { <span aria-hidden="true" class="inline-block h-2 w-2" [class]="$index % 2 ? 'bg-warning' : 'bg-error'"></span> }
     }
   </p>
-  <h1 class="sr-only">{{ profile.name }}, {{ profile.role }}</h1>
-  <div class="mt-16 flex flex-wrap justify-center gap-4 sm:mt-24">
-    <a routerLink="/" fragment="projects" class="btn btn-primary">View projects</a>
-    <a routerLink="/" fragment="contact" class="btn btn-secondary">Get in touch</a>
-  </div>
+  <h1 class="mt-10 text-xl font-semibold sm:mt-12 sm:text-2xl">
+    {{ profile.name }}<span class="sr-only">,</span> <span class="block text-accent sm:ml-3 sm:inline">{{ profile.role }}</span>
+  </h1>
+  <a routerLink="/" fragment="projects" class="btn btn-primary mt-12 sm:mt-16">View projects</a>
 </section>
 
 <!-- About -->
@@ -22,7 +21,7 @@
       <h2 class="cursor text-4xl font-semibold sm:text-6xl">Hey, I'm {{ profile.firstName }}<span class="text-error">.</span></h2>
       <!-- RPG-style dialog box: the pixel character "says" the intro -->
       <div class="pixel-border relative mt-10 max-w-2xl bg-surface px-5 pb-5 pt-7 sm:px-6">
-        <span class="absolute -top-4 left-4 bg-accent px-3 py-0.5 font-display text-sm uppercase tracking-wider text-on-accent">{{ profile.firstName }}</span>
+        <span class="absolute -top-4 left-4 bg-accent px-3 py-0.5 font-display text-sm uppercase tracking-wider text-on-accent">{{ profile.firstName }} · {{ profile.role }}</span>
         <p class="text-lg text-fg/80">{{ profile.intro }}</p>
       </div>
     </div>
@@ -60,5 +59,5 @@
   <a [href]="'mailto:' + profile.email" class="btn btn-primary mt-8 normal-case tracking-normal">
     {{ profile.email }}
   </a>
-  <app-social-links class="mt-10 justify-center text-muted" size="h-8" />
+  <app-social-links class="mt-10 justify-center text-muted" size="h-8" [email]="false" />
 </section>

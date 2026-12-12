@@ -1,9 +1,9 @@
-export type SocialName = 'email' | 'linkedin' | 'facebook' | 'instagram' | 'youtube';
+export type SocialName = 'email' | 'github' | 'linkedin' | 'facebook' | 'instagram' | 'youtube';
 
 export const profile = {
   name: 'Gerard Paul Labitad',
   firstName: 'Gerard',
-  role: 'Web Developer',
+  role: 'Senior Web Developer',
   brand: 'TheGPWorx',
   tagline: ['Gunpla', 'Games', 'More'],
   intro:
@@ -15,6 +15,7 @@ export const profile = {
     "Have a project in mind or just want to say hello? I'm always open to new ideas, opportunities and collaborations.",
   email: 'gerardpaul.labitad19@gmail.com',
   socials: [
+    { name: 'github', label: 'GitHub', url: 'https://github.com/GerardPaul' },
     { name: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/in/thegpworx/' },
     { name: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/thegpworx' },
     { name: 'instagram', label: 'Instagram', url: 'https://instagram.com/theGPWorx' },

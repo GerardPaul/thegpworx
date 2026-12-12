@@ -8,5 +8,6 @@ import { profile } from '../data/profile';
 })
 export class SocialLinks {
   size = input('h-6'); // Tailwind height class for the icons
+  email = input(true);   // show the mail icon
   profile = profile;
 }

@@ -27,26 +27,6 @@ const img = (slug: string, file = 'cover.png') => `assets/images/projects/${slug
 
 // Array order = display order.
 export const projects: Project[] = [
-  // SLMP hidden for now — uncomment to show it again.
-  // {
-  //   slug: 'slmp',
-  //   title: 'Surefire Local Marketing Platform',
-  //   tagline: 'All-in-one marketing software that makes online marketing easy for local businesses.',
-  //   description: [
-  //     'Surefire Local Marketing Platform (SLMP) is an all-in-one marketing software that helps businesses make online marketing easy.',
-  //     'Clients can create and publish content to all their social media channels, send marketing texts and emails to increase repeat business, track SEO results across keywords, update business info across 70+ channels at once, automate lead generation and sales, and streamline review management, monitoring and replies.',
-  //   ],
-  //   highlights: [
-  //     'Publish content to every social channel at once',
-  //     'SMS and email marketing campaigns',
-  //     'SEO keyword tracking',
-  //     'Business listings synced across 70+ channels',
-  //     'Review management, monitoring and replies',
-  //   ],
-  //   tech: ['Laravel', 'Angular'],
-  //   platform: 'web',
-  //   cover: img('slmp'),
-  // },
   {
     slug: 'pulsebar',
     title: 'Pulsebar',
@@ -68,8 +48,29 @@ export const projects: Project[] = [
       { src: img('pulsebar', '02.png'), caption: 'Bottom bars with a gradient, peak caps and glow' },
       { src: img('pulsebar', '03.png'), caption: 'Circle of 96 rainbow pixel bars with glow' },
     ],
+    links: { repo: 'https://github.com/GerardPaul/thegpworx/tree/main/src/app/tools/pulsebar' },
     tool: '/tools/pulsebar',
     year: 2026,
+  },
+  {
+    slug: 'slmp',
+    title: 'Surefire Local Marketing Platform',
+    tagline: 'All-in-one marketing software that makes online marketing easy for local businesses.',
+    description: [
+      'Surefire Local Marketing Platform (SLMP) is an all-in-one marketing software that helps businesses make online marketing easy.',
+      'Clients can create and publish content to all their social media channels, send marketing texts and emails to increase repeat business, track SEO results across keywords, update business info across 70+ channels at once, automate lead generation and sales, and streamline review management, monitoring and replies.',
+      'I worked on SLMP at SLMP Digital Services Corporation from December 2015 to October 2026, growing from junior developer to senior developer and then team lead.',
+    ],
+    highlights: [
+      'Publish content to every social channel at once',
+      'SMS and email marketing campaigns',
+      'SEO keyword tracking',
+      'Business listings synced across 70+ channels',
+      'Review management, monitoring and replies',
+    ],
+    tech: ['Laravel', 'Angular'],
+    platform: 'web',
+    cover: img('slmp'),
   },
   {
     slug: 'pocketeer',
@@ -173,6 +174,7 @@ export const projects: Project[] = [
     tech: ['Android', 'PHP'],
     platform: 'mobile',
     cover: img('mopac'),
+    year: 2015,
   },
   {
     slug: 'avc-reservation',
@@ -190,6 +192,7 @@ export const projects: Project[] = [
     tech: ['Android', 'PHP'],
     platform: 'mobile',
     cover: img('avc-reservation'),
+    year: 2014,
   },
   {
     slug: 'dts',
@@ -214,6 +217,7 @@ export const projects: Project[] = [
       { src: img('dts', '04.png'), caption: 'Divisions of the office' },
       { src: img('dts', '05.png'), caption: 'Activity log of every action taken' },
     ],
+    year: 2015,
   },
   {
     slug: 'mak',
@@ -226,6 +230,7 @@ export const projects: Project[] = [
     tech: ['Android', 'PHP'],
     platform: 'mobile',
     cover: img('mak'),
+    year: 2013,
   },
   {
     slug: 'sig-inventory',
@@ -246,6 +251,7 @@ export const projects: Project[] = [
       { src: img('sig-inventory', '06.png'), caption: 'Entry details, locked until Enable Edit is pressed' },
       { src: img('sig-inventory', '07.png'), caption: 'Print options to pick which floors to print' },
     ],
+    year: 2013,
   },
   {
     slug: 'ccam',
@@ -258,6 +264,7 @@ export const projects: Project[] = [
     tech: ['Android', 'PHP'],
     platform: 'mobile',
     cover: img('ccam'),
+    year: 2014,
   },
   {
     slug: 'portex',
@@ -270,5 +277,6 @@ export const projects: Project[] = [
     tech: ['PHP', 'jQuery'],
     platform: 'web',
     cover: img('portex'),
+    year: 2012,
   },
 ];
