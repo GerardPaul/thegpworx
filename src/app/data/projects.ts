@@ -142,7 +142,7 @@ export const projects: Project[] = [
     ],
     tech: ['Android', 'Kotlin'],
     platform: 'mobile',
-    cover: img('onioncam', 'cover.jpg'),
+    cover: img('onioncam', '02.jpg'),
     screenshots: [
       { src: img('onioncam', '01.jpg'), caption: 'Projects list with a stop-motion project' },
       { src: img('onioncam', '02.jpg'), caption: 'Camera view with the onion skin, frame strip and overlay controls' },
@@ -167,7 +167,7 @@ export const projects: Project[] = [
     ],
     tech: ['React Native', 'Expo', 'TypeScript', 'SQLite'],
     platform: 'mobile',
-    cover: img('pocketeer', 'cover.jpg'),
+    cover: img('pocketeer', '02.jpg'),
     screenshots: [
       { src: img('pocketeer', '01.jpg'), caption: 'Welcome screen' },
       { src: img('pocketeer', '02.jpg'), caption: 'Home with the balance, credit card debt and safe to spend per day' },
