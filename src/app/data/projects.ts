@@ -23,7 +23,7 @@ export interface Screenshot {
 export const projectLabel = (p: Project): string | undefined =>
   p.tool ? 'Interactive' : p.concept ? 'Concept' : p.links?.live ? 'Live site' : undefined;
 
-const img = (slug: string, file = 'cover.png') => `assets/images/projects/${slug}/${file}`;
+const img = (slug: string, file = 'cover.webp') => `assets/images/projects/${slug}/${file}`;
 
 // Array order = display order. Projects without screenshots go after those with them.
 export const projects: Project[] = [
@@ -44,9 +44,9 @@ export const projects: Project[] = [
     platform: 'web',
     cover: img('pulsebar'),
     screenshots: [
-      { src: img('pulsebar', '01.png'), caption: 'Mirrored pixel bars, the default look' },
-      { src: img('pulsebar', '02.png'), caption: 'Bottom bars with a gradient, peak caps and glow' },
-      { src: img('pulsebar', '03.png'), caption: 'Circle of 96 rainbow pixel bars with glow' },
+      { src: img('pulsebar', '01.webp'), caption: 'Mirrored pixel bars, the default look' },
+      { src: img('pulsebar', '02.webp'), caption: 'Bottom bars with a gradient, peak caps and glow' },
+      { src: img('pulsebar', '03.webp'), caption: 'Circle of 96 rainbow pixel bars with glow' },
     ],
     tool: '/tools/pulsebar',
     year: 2026,
@@ -119,9 +119,9 @@ export const projects: Project[] = [
     platform: 'mobile',
     cover: img('lotto-lab'),
     screenshots: [
-      { src: img('lotto-lab', '01.png'), caption: 'Generated lines with one marked as used' },
-      { src: img('lotto-lab', '02.png'), caption: 'Stats screen with number frequency chart' },
-      { src: img('lotto-lab', '03.png'), caption: 'Results screen listing past draws' },
+      { src: img('lotto-lab', '01.webp'), caption: 'Generated lines with one marked as used' },
+      { src: img('lotto-lab', '02.webp'), caption: 'Stats screen with number frequency chart' },
+      { src: img('lotto-lab', '03.webp'), caption: 'Results screen listing past draws' },
     ],
     year: 2026,
   },
@@ -227,11 +227,11 @@ export const projects: Project[] = [
     platform: 'web',
     cover: img('dts'),
     screenshots: [
-      { src: img('dts', '01.png'), caption: 'Sign in' },
-      { src: img('dts', '02.png'), caption: 'All documents with status icons, deadlines and search' },
-      { src: img('dts', '03.png'), caption: 'Users with their type and division' },
-      { src: img('dts', '04.png'), caption: 'Divisions of the office' },
-      { src: img('dts', '05.png'), caption: 'Activity log of every action taken' },
+      { src: img('dts', '01.webp'), caption: 'Sign in' },
+      { src: img('dts', '02.webp'), caption: 'All documents with status icons, deadlines and search' },
+      { src: img('dts', '03.webp'), caption: 'Users with their type and division' },
+      { src: img('dts', '04.webp'), caption: 'Divisions of the office' },
+      { src: img('dts', '05.webp'), caption: 'Activity log of every action taken' },
     ],
     year: 2015,
   },
@@ -259,13 +259,13 @@ export const projects: Project[] = [
     platform: 'web',
     cover: img('sig-inventory'),
     screenshots: [
-      { src: img('sig-inventory', '01.png'), caption: 'Sign in' },
-      { src: img('sig-inventory', '02.png'), caption: 'Inventory by floor: owner, location, computer, processor and RAM' },
-      { src: img('sig-inventory', '03.png'), caption: 'Paged inventory list' },
-      { src: img('sig-inventory', '04.png'), caption: 'Second floor tab' },
-      { src: img('sig-inventory', '05.png'), caption: 'Add entry form for a computer and its monitors' },
-      { src: img('sig-inventory', '06.png'), caption: 'Entry details, locked until Enable Edit is pressed' },
-      { src: img('sig-inventory', '07.png'), caption: 'Print options to pick which floors to print' },
+      { src: img('sig-inventory', '01.webp'), caption: 'Sign in' },
+      { src: img('sig-inventory', '02.webp'), caption: 'Inventory by floor: owner, location, computer, processor and RAM' },
+      { src: img('sig-inventory', '03.webp'), caption: 'Paged inventory list' },
+      { src: img('sig-inventory', '04.webp'), caption: 'Second floor tab' },
+      { src: img('sig-inventory', '05.webp'), caption: 'Add entry form for a computer and its monitors' },
+      { src: img('sig-inventory', '06.webp'), caption: 'Entry details, locked until Enable Edit is pressed' },
+      { src: img('sig-inventory', '07.webp'), caption: 'Print options to pick which floors to print' },
     ],
     year: 2013,
   },
