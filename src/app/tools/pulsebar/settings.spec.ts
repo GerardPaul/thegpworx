@@ -33,7 +33,9 @@ describe('settings', () => {
       expect(toFree({ ...free, layout: 'circle', colorMode: 'rainbow', titleFont }))
         .toEqual({ ...DEFAULTS, glow: true });
     }
+    expect(toFree({ ...free, shape: 'zigzag' })).toEqual({ ...free, shape: DEFAULTS.shape });
     expect(isProOption('layout', 'circle')).toBeTrue();
+    expect(isProOption('shape', 'zigzag')).toBeTrue();
     expect(isProOption('shape', 'solid')).toBeFalse();
   });
 

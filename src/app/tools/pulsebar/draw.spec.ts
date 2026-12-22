@@ -40,7 +40,7 @@ describe('barColor', () => {
 
 describe('drawFrame', () => {
   const layouts: Layout[] = ['mirror', 'bottom', 'circle'];
-  const shapes: Shape[] = ['pixel', 'solid', 'rounded'];
+  const shapes: Shape[] = ['pixel', 'solid', 'rounded', 'zigzag'];
   const loud = animate(new Float32Array(BARS).fill(1), BARS, 1, 0.1);
 
   it('keeps the background exact (green screen) and draws bars in every layout, shape and format', () => {

@@ -21,6 +21,7 @@ export const OPTIONS = {
     { value: 'pixel', label: 'Pixel' },
     { value: 'solid', label: 'Solid' },
     { value: 'rounded', label: 'Rounded' },
+    { value: 'zigzag', label: 'Zigzag' },
   ] as { value: Shape; label: string }[],
   colorMode: [
     { value: 'solid', label: 'One color' },
@@ -112,6 +113,7 @@ export const DEFAULTS: Settings = {
 export const FREE_SECONDS = 120;
 const PRO_OPTIONS: Partial<Record<keyof Settings, unknown[]>> = {
   layout: ['circle'],
+  shape: ['zigzag'],
   colorMode: ['rainbow'],
   titleFont: ['serif', 'mono', 'bold'],
 };

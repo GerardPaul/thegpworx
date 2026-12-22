@@ -1,7 +1,7 @@
 import { Animated } from './spectrum';
 
 export type Layout = 'mirror' | 'bottom' | 'circle';
-export type Shape = 'pixel' | 'solid' | 'rounded';
+export type Shape = 'pixel' | 'solid' | 'rounded' | 'zigzag';
 export type ColorMode = 'solid' | 'gradient' | 'rainbow';
 
 export interface Look {
@@ -168,12 +168,34 @@ function drawBars(
     else ctx.rect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
     ctx.fill();
   };
+  // 'zigzag' is one line through the ends of the bars, on alternating sides; peak caps are a fainter second line.
+  const zigzag = (point: (i: number, value: (b: number) => number) => [number, number], count: number, closed: boolean) => {
+    ctx.lineWidth = Math.max(2, min / 120);
+    ctx.lineCap = 'round';
+    for (const value of look.caps ? [cap, level] : [level]) {
+      ctx.globalAlpha = value === cap ? 0.35 : 1;
+      for (let i = 0; i < (closed ? count : count - 1); i++) {
+        ctx.strokeStyle = barColor(look, i % bars, bars);
+        ctx.beginPath();
+        ctx.moveTo(...point(i, value));
+        ctx.lineTo(...point((i + 1) % count, value));
+        ctx.stroke();
+      }
+    }
+  };
   // Every layout is centred in the frame; the title no longer reserves space at the top.
   if (look.layout === 'circle') {
     const cy = height / 2;
     const room = Math.min(width / 2, cy - min * 0.06);
     const radius = room * 0.45;
     const maxLen = room * 0.5;
+    if (look.shape === 'zigzag') {
+      return zigzag((i, value) => {
+        const angle = ((i + 0.5) * Math.PI) / bars + CIRCLE_TILT - Math.PI / 2;
+        const r = radius + size(value(i % bars), maxLen) * (i % 2 ? -0.35 : 1); // shorter inwards, so the middle stays open
+        return [width / 2 + Math.cos(angle) * r, cy + Math.sin(angle) * r];
+      }, bars * 2, true);
+    }
     const barWidth = Math.max(2, ((Math.PI * radius) / bars) * 0.6);
     for (let b = 0; b < bars; b++) {
       paint(barColor(look, b, bars));
@@ -196,6 +218,14 @@ function drawBars(
 
   const pad = width * 0.05;
   const slot = (width - 2 * pad) / bars;
+  if (look.shape === 'zigzag') {
+    return zigzag((i, value) => {
+      const x = pad + (i + 0.5) * slot;
+      if (look.layout === 'mirror') return [x, height / 2 + size(value(i), height * 0.4) * (i % 2 ? 1 : -1)];
+      const max = height * 0.7;
+      return [x, (height + max) / 2 - (i % 2 ? 0 : size(value(i), max))];
+    }, bars, false);
+  }
   const barWidth = Math.max(1, slot * 0.6);
   for (let b = 0; b < bars; b++) {
     paint(barColor(look, b, bars));

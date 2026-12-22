@@ -42,7 +42,7 @@ describe('Pulsebar free version', () => {
     await fixture.whenStable();
     const before = tool.settings();
     const dialog = page.querySelector<HTMLDialogElement>('dialog[aria-labelledby="pro-title"]')!;
-    for (const name of ['Circle Pro', 'Rainbow Pro', 'Serif Pro', 'Mono Pro', 'Impact Pro', 'Remove watermark']) {
+    for (const name of ['Circle Pro', 'Zigzag Pro', 'Rainbow Pro', 'Serif Pro', 'Mono Pro', 'Impact Pro', 'Remove watermark']) {
       button(name).click();
       expect(dialog.open).withContext(name).toBeTrue();
       expect(tool.settings()).withContext(name).toEqual(before);
