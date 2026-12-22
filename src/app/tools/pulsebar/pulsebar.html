@@ -33,7 +33,7 @@
       <span class="break-all text-muted">{{ fileName() }}</span>
     }
   </div>
-  <p class="mt-3 text-sm text-muted">MP3, WAV, M4A or OGG, up to {{ maxMinutes }} minutes.</p>
+  <p class="mt-3 text-sm text-muted">MP3, WAV, M4A or OGG, up to {{ maxMinutes }} minutes. Videos can be up to 2 minutes long.</p>
   @if (error()) {
     <ng-container [ngTemplateOutlet]="alert" [ngTemplateOutletContext]="{ text: error() }" />
   }
@@ -73,29 +73,36 @@
       <!-- The logo gradient only when it can be pressed; plain grey when disabled. -->
       <button type="button"
               class="btn btn-primary enabled:bg-gradient-to-r enabled:from-accent enabled:to-success disabled:pointer-events-none disabled:bg-surface disabled:text-muted disabled:[--px-c:rgb(var(--line))]"
-              (click)="export()" [disabled]="!audioUrl() || busy() || !!trimError()">
+              (click)="export()" [disabled]="!audioUrl() || busy() || !!trimError() || tooLong()">
         Export MP4
       </button>
       @if (download(); as d) {
         <a [href]="d.url" [download]="d.name" class="btn btn-secondary">Download video</a>
       }
+      <button type="button" class="btn btn-secondary btn-sm" aria-haspopup="dialog" (click)="showPro()">Remove watermark</button>
     </div>
     @if (!audioUrl()) {
       <p class="mt-3 text-sm text-muted">Choose audio to enable export.</p>
+    }
+    @if (tooLong()) {
+      <ng-container [ngTemplateOutlet]="alert" [ngTemplateOutletContext]="{ text: 'Free videos can be up to 2 minutes long. Shorten the clip to export it.' }" />
     }
     @if (exportError()) {
       <ng-container [ngTemplateOutlet]="alert" [ngTemplateOutletContext]="{ text: exportError() }" />
     }
   </ng-template>
 
-  <!-- One pixel toggle group: buttons for `list`, the one matching settings()[key] is pressed. -->
+  <!-- One pixel toggle group: buttons for `list`, the one matching settings()[key] is pressed. Pro options open the Pro message instead. -->
   <ng-template #toggles let-key="key" let-list="list">
     <div class="mt-2 flex flex-wrap gap-3">
       @for (o of list; track o.value) {
-        <button type="button" (click)="choose(key, o.value)" [attr.aria-pressed]="$any(settings())[key] === o.value"
+        @let locked = isProOption(key, o.value);
+        <button type="button" (click)="choose(key, o.value)" [attr.aria-pressed]="locked ? null : $any(settings())[key] === o.value"
+                [attr.aria-haspopup]="locked ? 'dialog' : null"
                 class="btn btn-sm disabled:opacity-50"
                 [class.btn-primary]="$any(settings())[key] === o.value" [class.btn-secondary]="$any(settings())[key] !== o.value">
           {{ o.label }}
+          @if (locked) { <span class="bg-accent px-1 text-xs text-on-accent">Pro</span> }
         </button>
       }
     </div>
@@ -155,6 +162,9 @@
                    class="thumb-only" aria-label="End of the clip" [attr.aria-valuetext]="time(trimEnd())">
           </div>
           <p class="mt-2 text-sm text-muted">Drag the two handles to choose where the video starts and ends.</p>
+          @if (duration() > freeSeconds) {
+            <p class="mt-2 text-sm text-muted">Free videos can be up to 2 minutes long.</p>
+          }
           @if (trimError()) {
             <p class="mt-2 flex gap-2 text-sm text-fg"><span class="text-error" aria-hidden="true">!</span>{{ trimError() }}</p>
           }
@@ -309,7 +319,7 @@
         </div>
         @if (settings().bg === greenScreen) {
           <p class="mt-3 text-sm text-muted">
-            Key out pure green (#00FF00) in your video editor to keep only the bars. Turn off Glow and the background image for the cleanest key.
+            Key out pure green (#00FF00) in your video editor to remove the background. Turn off Glow and the background image for the cleanest key.
           </p>
         }
       </div>
@@ -342,6 +352,26 @@
         <p class="mt-2 text-sm text-muted">Keep this page open until it finishes.</p>
         <button type="button" class="btn btn-secondary mt-6" (click)="cancelExport()">Cancel</button>
       }
+    </div>
+  </dialog>
+
+  <!-- What Pro is and where to get it; opened by the locked options and "Remove watermark". -->
+  <dialog #proDialog aria-labelledby="pro-title" closedby="any"
+          class="w-[min(100%-2rem,28rem)] overflow-visible overscroll-contain bg-transparent p-1 text-fg backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-bg/80">
+    <div class="pixel-border bg-surface p-6 text-center">
+      <h2 id="pro-title" class="text-2xl font-semibold">Pulsebar Pro<span class="text-error">.</span></h2>
+      <p class="mt-4 text-lg">
+        Pro is a one-time purchase in the Pulsebar Android app: no watermark, videos up to 10 minutes, Circle layout, Rainbow colors, three more title fonts and saved looks.
+      </p>
+      @if (!playStoreUrl) {
+        <p class="mt-4 font-display text-muted">Coming soon to Google Play</p>
+      }
+      <div class="mt-6 grid gap-4">
+        @if (playStoreUrl) {
+          <a [href]="playStoreUrl" target="_blank" rel="noopener" class="btn btn-primary">Get it on Google Play</a>
+        }
+        <button type="button" class="btn btn-secondary" (click)="proDialog.close()">Close</button>
+      </div>
     </div>
   </dialog>
 </div>

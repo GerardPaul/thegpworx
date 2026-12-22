@@ -26,6 +26,7 @@ export interface Look {
   titleSize: number; // 1 = default size
   titleX: number; // offset as a fraction of frame width, 0 = centred
   titleY: number; // offset as a fraction of frame height, 0 = centred
+  watermark?: boolean; // free version: "Made with Pulsebar" in the corner
 }
 
 // The two pixel fonts are already loaded by the site; the rest are system fonts, so nothing new is downloaded.
@@ -60,8 +61,33 @@ let glowLayer: OffscreenCanvasRenderingContext2D | undefined;
 let blurLayer: OffscreenCanvasRenderingContext2D | undefined;
 const GLOW_SHRINK = 12; // how much smaller the blur layer is; bigger = wider, softer glow
 
-/** Draws one video frame (background, title, bars, caps) on ctx's canvas, whatever its size. */
+/** Draws one video frame (background, title, bars, caps, watermark) on ctx's canvas, whatever its size. */
 export function drawFrame(ctx: CanvasRenderingContext2D, anim: Animated | undefined, frame: number, look: Look) {
+  drawScene(ctx, anim, frame, look);
+  if (look.watermark) drawWatermark(ctx);
+}
+
+export const WATERMARK_FONT = `600 40px ${FONTS.pixel.css}`; // to load the font before an export
+
+function drawWatermark(ctx: CanvasRenderingContext2D) {
+  const { width, height } = ctx.canvas;
+  const min = Math.min(width, height);
+  const size = Math.round(min * 0.04);
+  ctx.resetTransform(); // the bars leave theirs behind
+  ctx.font = `600 ${size}px ${FONTS.pixel.css}`;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'bottom';
+  // White with a dark edge, so it reads on any background.
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = size * 0.2;
+  ctx.strokeStyle = 'rgb(0 0 0 / .5)';
+  ctx.fillStyle = 'rgb(255 255 255 / .85)';
+  const [x, y] = [width - min * 0.03, height - min * 0.03];
+  ctx.strokeText('Made with Pulsebar', x, y);
+  ctx.fillText('Made with Pulsebar', x, y);
+}
+
+function drawScene(ctx: CanvasRenderingContext2D, anim: Animated | undefined, frame: number, look: Look) {
   const { width, height } = ctx.canvas;
   ctx.resetTransform();
   ctx.fillStyle = look.bg;

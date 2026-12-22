@@ -1,4 +1,4 @@
-import { DEFAULTS, RESETS, fallFor, sanitize, snap } from './settings';
+import { DEFAULTS, RESETS, Settings, fallFor, isProOption, sanitize, snap, toFree } from './settings';
 
 describe('settings', () => {
   it('keeps valid stored values', () => {
@@ -24,6 +24,17 @@ describe('settings', () => {
   it('keeps a valid title font and rejects unknown ones', () => {
     expect(sanitize({ titleFont: 'serif' }).titleFont).toBe('serif');
     expect(sanitize({ titleFont: 'Comic Sans' }).titleFont).toBe(DEFAULTS.titleFont);
+  });
+
+  it('swaps only Pro options for their defaults in the free version', () => {
+    const free: Settings = { ...DEFAULTS, layout: 'bottom', colorMode: 'gradient', titleFont: 'jersey', glow: true };
+    expect(toFree(free)).toEqual(free);
+    for (const titleFont of ['serif', 'mono', 'bold'] as const) {
+      expect(toFree({ ...free, layout: 'circle', colorMode: 'rainbow', titleFont }))
+        .toEqual({ ...DEFAULTS, glow: true });
+    }
+    expect(isProOption('layout', 'circle')).toBeTrue();
+    expect(isProOption('shape', 'solid')).toBeFalse();
   });
 
   it('maps smoothness to a fall speed, keeping the original feel as default', () => {

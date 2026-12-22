@@ -36,7 +36,7 @@ export const projects: Project[] = [
       'Everything runs in the browser: the audio is decoded with the Web Audio API, split into frequency bands with an FFT, each frame is drawn on a canvas, and the video is encoded with WebCodecs. Nothing is uploaded, so recordings stay private and there is no server to pay for.',
     ],
     highlights: [
-      'Exports MP4 (H.264 video + AAC audio)',
+      'Exports MP4 (H.264 video + AAC audio), up to 2 minutes with a small watermark',
       'Renders faster than real time',
       'Audio never leaves your device',
     ],
@@ -46,7 +46,7 @@ export const projects: Project[] = [
     screenshots: [
       { src: img('pulsebar', '01.webp'), caption: 'Mirrored pixel bars, the default look' },
       { src: img('pulsebar', '02.webp'), caption: 'Bottom bars with a gradient, peak caps and glow' },
-      { src: img('pulsebar', '03.webp'), caption: 'Circle of 96 rainbow pixel bars with glow' },
+      { src: img('pulsebar', '03.webp'), caption: 'Circle of 96 rainbow pixel bars with glow, a Pulsebar Pro look in the Android app' },
     ],
     tool: '/tools/pulsebar',
     year: 2026,

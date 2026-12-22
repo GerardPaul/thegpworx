@@ -5,8 +5,10 @@ import {
   AudioBufferSource, BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH, canEncodeAudio, canEncodeVideo,
 } from 'mediabunny';
 import { Cursor } from '../../shared/cursor';
-import { Look, drawFrame, titleFont } from './draw';
-import { DEFAULTS, FORMATS, GREEN_SCREEN, Numeric, OPTIONS, RANGES, RESETS, Settings, fallFor, sanitize, snap } from './settings';
+import { Look, WATERMARK_FONT, drawFrame, titleFont } from './draw';
+import {
+  DEFAULTS, FORMATS, FREE_SECONDS, GREEN_SCREEN, Numeric, OPTIONS, RANGES, RESETS, Settings, fallFor, isProOption, sanitize, snap, toFree,
+} from './settings';
 import { FPS, animate, spectrum } from './spectrum';
 
 const SAMPLE_RATE = 48000; // AAC-friendly; decoding resamples everything to this
@@ -15,10 +17,12 @@ const MAX_IMAGE_MB = 20;
 const STORAGE_KEY = 'pulsebar-settings';
 const OLD_STORAGE_KEY = 'soundwave-settings'; // the tool's old name; read once so returning users keep their settings
 const MIN_CLIP = 1; // seconds
+const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.thegpworx.pulsebar';
+const ON_PLAY_STORE: boolean = false; // set to true once the listing is public
 
 export function loadSettings(): Settings {
   try {
-    return sanitize(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(OLD_STORAGE_KEY) ?? '{}'));
+    return toFree(sanitize(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(OLD_STORAGE_KEY) ?? '{}')));
   } catch {
     return DEFAULTS; // storage blocked (private mode) or corrupt: just start fresh
   }
@@ -36,10 +40,14 @@ export class Pulsebar {
   resets = RESETS;
   greenScreen = GREEN_SCREEN;
   maxMinutes = MAX_MINUTES;
+  freeSeconds = FREE_SECONDS;
+  isProOption = isProOption;
+  playStoreUrl = ON_PLAY_STORE ? PLAY_STORE_URL : undefined;
   unsupportedText = "This browser can't create MP4 videos, so Export won't work here. Try the latest Chrome, Edge or Safari.";
   canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   audio = viewChild.required<ElementRef<HTMLAudioElement>>('audio');
   private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('exportDialog');
+  private proDialog = viewChild.required<ElementRef<HTMLDialogElement>>('proDialog');
 
   fileName = signal('');
   audioUrl = signal<string | undefined>(undefined);
@@ -64,6 +72,7 @@ export class Pulsebar {
   trimEnd = signal(0);
   // The trim slider keeps start/end inside the audio; only audio shorter than a clip can fail.
   trimError = computed(() => (this.trimEnd() - this.trimStart() < MIN_CLIP ? `Audio must be at least ${MIN_CLIP} second long.` : ''));
+  tooLong = computed(() => this.trimEnd() - this.trimStart() > FREE_SECONDS + 0.05); // tolerance for the slider's float steps
 
   private raw = signal<{ bars: number; data: Float32Array } | undefined>(undefined);
   private anim = computed(() => {
@@ -71,7 +80,7 @@ export class Pulsebar {
     const s = this.settings();
     return raw && animate(raw.data, raw.bars, s.sensitivity, fallFor(s.smoothness));
   });
-  look = computed<Look>(() => ({ ...this.settings(), title: this.title().trim(), image: this.image() }));
+  look = computed<Look>(() => ({ ...this.settings(), title: this.title().trim(), image: this.image(), watermark: true }));
 
   private buffer?: AudioBuffer;
   private destroyed = false;
@@ -114,8 +123,14 @@ export class Pulsebar {
     if (barsChanged) this.analyze();
   }
 
+  /** Pro options exist only in the Android app: choosing one explains that and changes nothing. */
   choose<K extends keyof Settings>(key: K, value: Settings[K]) {
+    if (isProOption(key, value)) return this.showPro();
     this.update({ [key]: value } as Partial<Settings>);
+  }
+
+  showPro() {
+    this.proDialog().nativeElement.showModal();
   }
 
   /** Slider or stepper change for a numeric setting; `delta` steps by the setting's step size. */
@@ -150,7 +165,7 @@ export class Pulsebar {
       this.buffer = buffer;
       this.duration.set(buffer.duration);
       this.trimStart.set(0);
-      this.trimEnd.set(Math.floor(buffer.duration * 10) / 10);
+      this.trimEnd.set(Math.min(Math.floor(buffer.duration * 10) / 10, FREE_SECONDS));
       await this.analyze();
       this.audioUrl.set(URL.createObjectURL(file));
     } catch (e) {
@@ -248,7 +263,7 @@ export class Pulsebar {
   async export() {
     const { buffer } = this;
     const anim = this.anim();
-    if (!buffer || !anim || this.busy() || this.trimError()) return;
+    if (!buffer || !anim || this.busy() || this.trimError() || this.tooLong()) return;
     this.audio().nativeElement.pause();
     this.exportError.set('');
     this.cancelRequested = false;
@@ -269,6 +284,7 @@ export class Pulsebar {
         && await canEncodeAudio('aac', { numberOfChannels: buffer.numberOfChannels, sampleRate: buffer.sampleRate });
       if (!supported) throw new Error("This browser can't create MP4 videos. Try the latest Chrome, Edge or Safari.");
       if (look.title) await document.fonts.load(titleFont(look, 40));
+      await document.fonts.load(WATERMARK_FONT);
 
       const video = new CanvasSource(canvas, { codec: 'avc', quality: QUALITY_HIGH });
       const audio = new AudioBufferSource({ codec: 'aac', quality: QUALITY_HIGH });

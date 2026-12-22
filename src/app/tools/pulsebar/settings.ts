@@ -108,6 +108,21 @@ export const DEFAULTS: Settings = {
   titleY: -0.05, // a little above centre
 };
 
+/** The free version: clips up to this long, a watermark, and none of the options below. */
+export const FREE_SECONDS = 120;
+const PRO_OPTIONS: Partial<Record<keyof Settings, unknown[]>> = {
+  layout: ['circle'],
+  colorMode: ['rainbow'],
+  titleFont: ['serif', 'mono', 'bold'],
+};
+export const isProOption = (key: keyof Settings, value: unknown) => !!PRO_OPTIONS[key]?.includes(value);
+
+/** Swaps Pro-only choices for their defaults, e.g. saved by an older version or before a refund. */
+export function toFree(s: Settings): Settings {
+  const entries = Object.entries(s) as [keyof Settings, unknown][];
+  return Object.fromEntries(entries.map(([k, v]) => [k, isProOption(k, v) ? DEFAULTS[k] : v])) as unknown as Settings;
+}
+
 /** Max drop per frame for a smoothness value (0.75 ≈ 0.06, the original feel). */
 export const fallFor = (smoothness: number) => 0.2 - 0.185 * smoothness;
 

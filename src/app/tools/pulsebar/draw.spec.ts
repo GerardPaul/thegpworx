@@ -140,6 +140,26 @@ describe('drawFrame', () => {
     }
   });
 
+  it('draws the watermark in the bottom right corner only when asked, over any layout', () => {
+    for (const layout of layouts) {
+      const changed = (watermark: boolean) => {
+        const [plain, marked] = [canvas(320, 180), canvas(320, 180)];
+        drawFrame(plain, loud, 0, { ...base, layout });
+        drawFrame(marked, loud, 0, { ...base, layout, watermark });
+        const [a, b] = [plain, marked].map(c => c.getImageData(0, 0, 320, 180).data);
+        const at: [number, number][] = [];
+        for (let i = 0; i < a.length; i += 4) {
+          if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) at.push([(i / 4) % 320, Math.floor(i / 4 / 320)]);
+        }
+        return at;
+      };
+      expect(changed(false)).withContext(layout).toEqual([]);
+      const mark = changed(true);
+      expect(mark.length).withContext(layout).toBeGreaterThan(50);
+      expect(mark.every(([x, y]) => x > 160 && y > 150)).withContext(layout).toBeTrue();
+    }
+  });
+
   it('never blurs the title with the glow', () => {
     const look = { titleY: -0.4, vizSize: 0.3 };
     const plain = titleFrame(look).getImageData(0, 0, 320, 40).data;
