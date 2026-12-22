@@ -19,7 +19,8 @@
             "tsConfig": "tsconfig.app.json",
             "assets": [
               "src/assets",
-              { "glob": "**/*", "input": "src/onioncam", "output": "onioncam" }
+              { "glob": "**/*", "input": "src/onioncam", "output": "onioncam" },
+              { "glob": "**/*", "input": "src/pulsebar", "output": "pulsebar" }
             ],
             "styles": [
               "src/styles.css"
