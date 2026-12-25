@@ -247,7 +247,7 @@ export const projects: Project[] = [
     platform: 'mobile',
     cover: img('mak'),
     screenshots: [
-      { src: img('mak', '01.webp'), caption: 'Student AKAN menu' },
+      { src: img('mak', '01.webp'), caption: 'Main menu' },
       { src: img('mak', '02.webp'), caption: 'Student profile with units, CGPA and course details' },
       { src: img('mak', '03.webp'), caption: 'Grades by semester with GPA' },
       { src: img('mak', '04.webp'), caption: 'Current class schedule, ready to save on the phone' },
